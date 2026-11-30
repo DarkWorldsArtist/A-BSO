@@ -75,10 +75,12 @@ export async function addDoubleTime({
 	const roleMentions = roles.map(r => roleMention(r)).join(' ');
 	const typeStr = types.join(' and ');
 
-	await globalClient.sendMessage(Channel.GeneralChannel, {
-		content: `${roleMentions} ${formatDuration(amount)} added to the ${typeStr} timer because: ${reason}.`,
-		allowedMentions: { roles }
-	});
+	await globalClient
+		.sendMessage(Channel.GeneralChannel, {
+			content: `${roleMentions} ${formatDuration(amount)} added to the ${typeStr} timer because: ${reason}.`,
+			allowedMentions: { roles }
+		})
+		.catch(err => Logging.logError(err as Error));
 
 	await syncPrescence();
 }

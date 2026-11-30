@@ -26,9 +26,11 @@ const NO_ACTIVE_LOTTERY_MESSAGE = 'There are no active lotteries at present! Try
 export const LOTTERY_BANK_HOLDER_USER_ID = globalConfig.adminUserIDs[0];
 export const LOTTERY_TICKET_ITEM = Items.getOrThrow('Bank lottery ticket');
 export const ROTTEN_RAFFLE_TICKET_ITEM = Items.getOrThrow('Rotten Raffle ticket');
+export const CHRISTMAS_RAFFLE_TICKET_ITEM = Items.getOrThrow('Christmas raffle ticket');
 
 assert(LOTTERY_TICKET_ITEM.id === 5021);
 assert(ROTTEN_RAFFLE_TICKET_ITEM.id === 75_102);
+assert(CHRISTMAS_RAFFLE_TICKET_ITEM.id === 75_115);
 
 const MAX_LOTTERY_TICKETS_PER_DEPOSIT = Math.floor(Number.MAX_SAFE_INTEGER / DEFAULT_LOTTERY_TICKET_PRICE);
 
@@ -268,6 +270,30 @@ async function withLotteryLock<T>(fn: () => Promise<T>): Promise<T> {
 
 function createDefaultLotteries(): Record<string, LotteryConfig> {
 	return {
+		christmas_raffle: {
+			id: 'christmas_raffle',
+			name: 'Christmas Raffle',
+			ticketItemId: CHRISTMAS_RAFFLE_TICKET_ITEM.id,
+			active: false,
+			allowIronmen: true,
+			repeatWinDecayFactor: 0.25,
+			maxWinsPerUser: null,
+			consumeWinningTicket: false,
+			gpPricePerTicket: null,
+			gpGoesIntoPool: false,
+			gpPoolPercent: 0,
+			acceptsValueDeposit: false,
+			itemValueMultiplier: DEFAULT_ITEM_VALUE_MULTIPLIER,
+			valueDepositThreshold: DEFAULT_LOTTERY_TICKET_PRICE,
+			tradeInItemsGoIntoPool: false,
+			tradeInRules: [],
+			prizeSets: [],
+			generalPool: {},
+			generalPoolSpins: 4,
+			generalPoolTaxPercent: 0,
+			generalPoolWinners: [],
+			winCounts: {}
+		},
 		rotten_raffle: {
 			id: 'rotten_raffle',
 			name: 'Rotten Raffle',

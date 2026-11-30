@@ -1,3 +1,4 @@
+import { christmas2026Openables } from '@/lib/bso/events/christmas2026/tables.js';
 import {
 	BeachMysteryBoxTable,
 	IndependenceBoxTable,
@@ -235,5 +236,6 @@ export const holidayOpenables: UnifiedOpenable[] = [
 		output: HalloweenCrackerTable,
 		allItems: HalloweenCrackerTable.allItems,
 		smokeyApplies: false
-	}
+	},
+	...christmas2026Openables
 ];

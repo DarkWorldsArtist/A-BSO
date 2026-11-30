@@ -38,6 +38,24 @@ export const allChristmasEvent2025Items = resolveItems([
 	'Ember'
 ]);
 
+export const allChristmasEvent2026Items = [
+	BSOItem.MISFIT_PRESENT,
+	BSOItem.CADUCEUS,
+	BSOItem.SLEIGHER_HELM,
+	BSOItem.SLEIGHER_BREASTPLATE,
+	BSOItem.SLEIGHER_PLATELEGS,
+	BSOItem.SLEIGHER_BRACERS,
+	BSOItem.SLEIGHER_BOOTS,
+	BSOItem.CHRISTMAS_SCYTHE,
+	BSOItem.AURORA_SANTA_HAT,
+	BSOItem.BELL_OF_GOOD_CHEER,
+	BSOItem.DASHERS_ORNAMENT,
+	BSOItem.SMOKEYS_ORNAMENT,
+	BSOItem.SCROOGES_ORNAMENT,
+	BSOItem.KRAMPUS_BANE_ORNAMENT,
+	BSOItem.FESTIVE_WORKSHOP_CRATE
+];
+
 export const halloweenCL = uniqueArr(
 	resolveItems([
 		'Cob',
@@ -187,7 +205,8 @@ export const christmasCL = uniqueArr(
 		'Christmas cake',
 		'Rudolph',
 		...allChristmasEvent2024Items.filter(i => i !== itemID('Snowflake amulet')),
-		...allChristmasEvent2025Items
+		...allChristmasEvent2025Items,
+		...allChristmasEvent2026Items
 	])
 );
 

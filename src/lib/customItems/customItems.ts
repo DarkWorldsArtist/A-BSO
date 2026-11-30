@@ -15402,6 +15402,381 @@ setCustomItem(
 	50_000
 );
 
+setCustomItem(
+	BSOItem.MISFIT_PRESENT,
+	'Misfit present',
+	'Coal',
+	{
+		tradeable: true,
+		tradeable_on_ge: true,
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	500_000
+);
+
+setCustomItem(
+	BSOItem.CHRISTMAS_RAFFLE_TICKET,
+	'Christmas raffle ticket',
+	'Paramaya ticket',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	10_000
+);
+
+setCustomItem(
+	BSOItem.SLEIGHER_HELM,
+	'Sleigher helm',
+	'Santa hat',
+	{
+		tradeable: true,
+		tradeable_on_ge: true,
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	1_000_000
+);
+
+setCustomItem(
+	BSOItem.SLEIGHER_BREASTPLATE,
+	'Sleigher breastplate',
+	'Santa jacket',
+	{
+		tradeable: true,
+		tradeable_on_ge: true,
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	1_000_000
+);
+
+setCustomItem(
+	BSOItem.SLEIGHER_PLATELEGS,
+	'Sleigher platelegs',
+	'Santa pantaloons',
+	{
+		tradeable: true,
+		tradeable_on_ge: true,
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	1_000_000
+);
+
+setCustomItem(
+	BSOItem.SLEIGHER_BRACERS,
+	'Sleigher bracers',
+	'Santa gloves',
+	{
+		tradeable: true,
+		tradeable_on_ge: true,
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	1_000_000
+);
+
+setCustomItem(
+	BSOItem.SLEIGHER_BOOTS,
+	'Sleigher boots',
+	'Santa boots',
+	{
+		tradeable: true,
+		tradeable_on_ge: true,
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	1_000_000
+);
+
+setCustomItem(
+	BSOItem.CHRISTMAS_SCYTHE,
+	'Christmas scythe',
+	'Scythe',
+	{
+		tradeable: true,
+		tradeable_on_ge: true,
+		equipment: {
+			attack_stab: 0,
+			attack_slash: 0,
+			attack_crush: 0,
+			attack_magic: 0,
+			attack_ranged: 0,
+			defence_stab: 0,
+			defence_slash: 0,
+			defence_crush: 0,
+			defence_magic: 0,
+			defence_ranged: 0,
+			melee_strength: 0,
+			ranged_strength: 0,
+			magic_damage: 0,
+			prayer: 0,
+			slot: EquipmentSlot.TwoHanded,
+			requirements: null
+		},
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	5_000_000
+);
+
+setCustomItem(
+	BSOItem.AURORA_SANTA_HAT,
+	'Aurora santa hat',
+	'Santa hat',
+	{
+		tradeable: true,
+		tradeable_on_ge: true,
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	50_000_000
+);
+
+setCustomItem(
+	BSOItem.XMAS_TROPHY,
+	'Xmas trophy',
+	'Coal',
+	{
+		highalch: 100_000_000,
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	1_000_000_000
+);
+
+setCustomItem(
+	BSOItem.BURNISHED_XMAS_TROPHY,
+	'Burnished xmas trophy',
+	'Coal',
+	{
+		highalch: 100_000_000,
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	2_000_000_000
+);
+
+setCustomItem(
+	BSOItem.SILVERED_XMAS_TROPHY,
+	'Silvered xmas trophy',
+	'Coal',
+	{
+		highalch: 100_000_000,
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	3_000_000_000
+);
+
+setCustomItem(
+	BSOItem.GILDED_XMAS_TROPHY,
+	'Gilded xmas trophy',
+	'Coal',
+	{
+		highalch: 100_000_000,
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	4_000_000_000
+);
+
+setCustomItem(
+	BSOItem.PLATINIZED_XMAS_TROPHY,
+	'Platinized xmas trophy',
+	'Coal',
+	{
+		highalch: 100_000_000,
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	5_000_000_000
+);
+
+setCustomItem(
+	BSOItem.TREE_BAUBLE,
+	'Tree bauble',
+	'Coal',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	1_000
+);
+
+setCustomItem(
+	BSOItem.WRAPPED_PARCEL,
+	'Wrapped parcel',
+	'Coal',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	50_000
+);
+
+setCustomItem(
+	BSOItem.CRACKED_SLEIGH_BELL,
+	'Cracked sleigh bell',
+	'Coal',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	100_000
+);
+
+setCustomItem(
+	BSOItem.BELL_OF_GOOD_CHEER,
+	'Bell of good cheer',
+	'Gold amulet',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	100_000
+);
+
+setCustomItem(
+	BSOItem.THERMITE_SNOWBALL,
+	'Thermite snowball',
+	'Coal',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	25_000
+);
+
+setCustomItem(
+	BSOItem.OVERCLOCKED_NUTCRACKER,
+	'Overclocked nutcracker',
+	'Coal',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	50_000
+);
+
+setCustomItem(
+	BSOItem.FESTIVE_WORKSHOP_CRATE,
+	'Festive workshop crate',
+	'Coal',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	250_000
+);
+
+setCustomItem(
+	BSOItem.DASHERS_ORNAMENT,
+	"Dasher's ornament",
+	'Coal',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	100_000
+);
+
+setCustomItem(
+	BSOItem.SMOKEYS_ORNAMENT,
+	"Smokey's ornament",
+	'Coal',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	100_000
+);
+
+setCustomItem(
+	BSOItem.SCROOGES_ORNAMENT,
+	"Scrooge's ornament",
+	'Coal',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	100_000
+);
+
+setCustomItem(
+	BSOItem.KRAMPUS_BANE_ORNAMENT,
+	'Krampus-Bane ornament',
+	'Coal',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	100_000
+);
+
 export const discontinuedItems = resolveItems([
 	'Golden partyhat',
 	'Black swan',

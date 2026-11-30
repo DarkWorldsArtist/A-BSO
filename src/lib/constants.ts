@@ -47,6 +47,7 @@ interface ChannelConfig {
 	GeneralChannel: string;
 	CyrCommandsChannel: string;
 	HalloweenChannel: string;
+	ChristmasChannel: string;
 }
 
 const OSBChannelConfig: ChannelConfig = {
@@ -58,7 +59,8 @@ const OSBChannelConfig: ChannelConfig = {
 	BotLogs: isProduction ? '1051725977320964197' : TEST_SERVER_LOG_CHANNEL,
 	GeneralChannel: GENERAL_CHANNEL_ID,
 	CyrCommandsChannel: '1522315320260562992',
-	HalloweenChannel: '1560853025432539186'
+	HalloweenChannel: '1560853025432539186',
+	ChristmasChannel: process.env.CHRISTMAS_CHANNEL ?? '1576709915085643987'
 };
 
 const BSOChannelConfig: ChannelConfig = {
@@ -73,7 +75,8 @@ const BSOChannelConfig: ChannelConfig = {
 	BotLogs: '1560853473199792228',
 	GeneralChannel: GENERAL_CHANNEL_ID,
 	CyrCommandsChannel: '1560853473199792228',
-	HalloweenChannel: process.env.HALLOWEEN_CHANNEL ?? '1560853025432539186'
+	HalloweenChannel: process.env.HALLOWEEN_CHANNEL ?? '1560853025432539186',
+	ChristmasChannel: process.env.CHRISTMAS_CHANNEL ?? '1576709915085643987'
 };
 
 const TestChannelConfig: ChannelConfig = {
@@ -85,7 +88,8 @@ const TestChannelConfig: ChannelConfig = {
 	BotLogs: TEST_SERVER_LOG_CHANNEL,
 	GeneralChannel: TEST_SERVER_LOG_CHANNEL,
 	CyrCommandsChannel: '1522315320260562992',
-	HalloweenChannel: TEST_SERVER_LOG_CHANNEL
+	HalloweenChannel: TEST_SERVER_LOG_CHANNEL,
+	ChristmasChannel: TEST_SERVER_LOG_CHANNEL
 };
 
 export const Channel = isProduction ? (BOT_TYPE === 'OSB' ? OSBChannelConfig : BSOChannelConfig) : TestChannelConfig;
@@ -122,7 +126,8 @@ export const Roles = {
 	BSOTopGlobalCL: '848966773885763586',
 	BSOTopFarmer: '894194259731828786',
 	BSODoubleLoot: '1562449863185006673',
-	BSODoubleXP: '1562449902246699058'
+	BSODoubleXP: '1562449902246699058',
+	BSOChristmasBoss: process.env.CHRISTMAS_BOSS_ROLE ?? '1576709973864357988'
 };
 
 export const PatronRoles = {
@@ -756,7 +761,6 @@ export const DEPRECATED_ACTIVITY_TYPES: activity_type_enum[] = [
 	activity_type_enum.KourendFavour, // Kourend favor activity was removed
 
 	// BSO
-	activity_type_enum.BossEvent,
 	activity_type_enum.TrickOrTreat,
 	activity_type_enum.HalloweenMiniMinigame,
 	activity_type_enum.Mortimer,

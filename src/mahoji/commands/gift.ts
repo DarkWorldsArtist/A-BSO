@@ -26,11 +26,12 @@ export const giftCommand = defineCommand({
 					name: 'gift',
 					description: 'The gift to open.',
 					required: true,
-					autocomplete: async ({ value, userId }: StringAutoComplete) => {
+					autocomplete: async ({ value, userId, user }: StringAutoComplete) => {
 						const gifts = await prisma.giftBox.findMany({
 							where: {
 								owner_id: userId,
-								status: GiftBoxStatus.Sent
+								status: GiftBoxStatus.Sent,
+								...(user.isIronman ? { is_grinch_box: true } : {})
 							}
 						});
 						return gifts
@@ -105,22 +106,21 @@ export const giftCommand = defineCommand({
 		}
 	],
 	run: async ({ options, user, interaction }) => {
-		if (user.isIronman) {
-			return 'Ironmen cannot use this command.';
-		}
-
 		if (options.list) {
-			const giftsCreatedNotSent = await prisma.giftBox.findMany({
-				where: {
-					creator_id: user.id,
-					status: GiftBoxStatus.Created
-				}
-			});
+			const giftsCreatedNotSent = user.isIronman
+				? []
+				: await prisma.giftBox.findMany({
+						where: {
+							creator_id: user.id,
+							status: GiftBoxStatus.Created
+						}
+					});
 
 			const giftsOwnedButNotOpened = await prisma.giftBox.findMany({
 				where: {
 					owner_id: user.id,
-					status: GiftBoxStatus.Sent
+					status: GiftBoxStatus.Sent,
+					...(user.isIronman ? { is_grinch_box: true } : {})
 				}
 			});
 
@@ -136,7 +136,8 @@ ${truncateString(giftsOwnedButNotOpened.map(g => `${g.name ? `${g.name} (${g.id}
 				where: {
 					id: options.open.gift,
 					owner_id: user.id,
-					status: GiftBoxStatus.Sent
+					status: GiftBoxStatus.Sent,
+					...(user.isIronman ? { is_grinch_box: true } : {})
 				}
 			});
 			if (!gift) {
@@ -153,7 +154,7 @@ ${truncateString(giftsOwnedButNotOpened.map(g => `${g.name ? `${g.name} (${g.id}
 			});
 			await user.addItemsToBank({
 				items: loot,
-				collectionLog: false
+				collectionLog: gift.is_grinch_box
 			});
 			const image = await makeBankImage({
 				bank: loot,
@@ -164,6 +165,10 @@ ${truncateString(giftsOwnedButNotOpened.map(g => `${g.name ? `${g.name} (${g.id}
 				content: 'You opened the gift box!',
 				files: [image]
 			};
+		}
+
+		if (user.isIronman) {
+			return 'Ironmen cannot create or send player gift boxes.';
 		}
 
 		if (options.create) {

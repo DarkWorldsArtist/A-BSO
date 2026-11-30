@@ -1,5 +1,6 @@
 import { bathhouseTask } from '@/lib/bso/tasks/bathhousesActivity.js';
 import { bonanzaTask } from '@/lib/bso/tasks/bonanzaActivity.js';
+import { bossEventTask } from '@/lib/bso/tasks/bossEventActivity.js';
 import { brimstoneDistilleryTask } from '@/lib/bso/tasks/brimstoneDistilleryActivity.js';
 import { dominionTask } from '@/lib/bso/tasks/burningDominionActivity.js';
 import { constructionContractsTask } from '@/lib/bso/tasks/constructionContractsActivity.js';
@@ -279,7 +280,8 @@ export const allTasks: MinionTask[] = [
 	turaelsTrialsTask,
 	dominionTask,
 	brimstoneDistilleryTask,
-	constructionContractsTask
+	constructionContractsTask,
+	bossEventTask
 ];
 
 for (const a of Object.values(activity_type_enum)) {
