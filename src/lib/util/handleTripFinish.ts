@@ -127,6 +127,10 @@ const tripFinishEffects: TripFinishEffect[] = [
 		}
 	},
 	{
+		name: 'Christmas 2026',
+		fn: handleChristmasTripFinish
+	},
+	{
 		name: 'Skilling Double Loot',
 		fn: async ({ data, loot, messages, user }) => {
 			if (!loot || loot.length === 0) return;
@@ -803,10 +807,6 @@ const tripFinishEffects: TripFinishEffect[] = [
 				};
 			}
 		}
-	},
-	{
-		name: 'Christmas 2026',
-		fn: handleChristmasTripFinish
 	}
 ];
 
