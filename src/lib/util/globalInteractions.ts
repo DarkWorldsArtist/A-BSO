@@ -1,3 +1,4 @@
+import { handleKrampusButton } from '@/lib/bso/events/christmas2026/index.js';
 import { ItemContracts } from '@/lib/bso/itemContracts.js';
 import { handlePartyRoomButton } from '@/lib/bso/partyRoom.js';
 import { repeatTameTrip } from '@/lib/bso/tames/tameTasks.js';
@@ -273,6 +274,7 @@ async function globalButtonInteractionHandler({
 	}
 
 	if (id.startsWith('PARTYROOM_')) return handlePartyRoomButton(interaction.user, id, interaction);
+	if (id.startsWith('XMAS_BOSS_')) return handleKrampusButton(interaction.user, id, interaction);
 
 	const userID = interaction.userId;
 

@@ -1,3 +1,5 @@
+import { applyChristmasTripSpeedBonus } from '@/lib/bso/events/christmas2026/index.js';
+
 import { UserError } from '@oldschoolgg/toolkit';
 import { omit } from 'remeda';
 
@@ -29,7 +31,14 @@ export default async function addSubTaskToActivityTask(taskToAdd: Omit<ActivityT
 		);
 	}
 
-	const duration = Math.floor(taskToAdd.duration);
+	const speedCtx = {
+		userID: taskToAdd.userID,
+		type: taskToAdd.type,
+		duration: taskToAdd.duration,
+		users: userIds
+	};
+	applyChristmasTripSpeedBonus(speedCtx);
+	const duration = Math.floor(speedCtx.duration);
 	if (duration < 0) {
 		const error = new Error('Task has a negative duration');
 		Logging.logError(error, {

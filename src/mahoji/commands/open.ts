@@ -1,3 +1,5 @@
+import { CHRISTMAS_DIALOGUE } from '@/lib/bso/events/christmas2026/index.js';
+
 import { truncateString } from '@oldschoolgg/toolkit';
 import { clamp } from 'remeda';
 
@@ -96,6 +98,10 @@ export const openCommand = defineCommand({
 
 		if (options.name.toLowerCase() === 'all') {
 			return abstractedOpenCommand(rng, interaction, user, ['all'], 'auto', false);
+		}
+
+		if (options.name.toLowerCase().includes('wrapped parcel')) {
+			return CHRISTMAS_DIALOGUE.wrappedParcelSelfOpen;
 		}
 
 		return abstractedOpenCommand(rng, interaction, user, [options.name], options.quantity, options.disable_pets);

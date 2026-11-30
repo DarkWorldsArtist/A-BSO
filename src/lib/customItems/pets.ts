@@ -689,3 +689,19 @@ setCustomItem(
 	},
 	1_000_000
 );
+
+setCustomItem(
+	BSOItem.CADUCEUS,
+	'Caduceus',
+	'Herbi',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			cantDropFromMysteryBoxes: true,
+			isSuperUntradeable: true,
+			isPet: true
+		}
+	},
+	1_000_000
+);

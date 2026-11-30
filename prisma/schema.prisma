@@ -978,10 +978,10 @@ model UserStats {
   doopy_loot_bank      Json @default("{}") @db.Json
   doubled_loot_bank    Json @default("{}") @db.Json
 
-  daily_streak     Int     @default(0)
-  last_daily_date  String? @db.VarChar(10)
-  ic_daily_date    String? @db.VarChar(10)
-  ic_daily_count   Int     @default(0)
+  daily_streak      Int     @default(0)
+  last_daily_date   String? @db.VarChar(10)
+  ic_daily_date     String? @db.VarChar(10)
+  ic_daily_count    Int     @default(0)
   ic_free_skip_date String? @db.VarChar(10)
 
   silverhawk_boots_passive_xp BigInt @default(0)

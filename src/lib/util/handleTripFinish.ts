@@ -1,6 +1,7 @@
 import { ASSIGNMENT_TRIP_COSTS, ASSIGNMENT_TRIP_ITEM, getActiveAssignment } from '@/lib/bso/commands/islandUpgrades.js';
 import { tearsOfGuthixIronmanReqs, tearsOfGuthixSkillReqs } from '@/lib/bso/commands/tearsOfGuthixCommand.js';
 import { isDoubleLootActive } from '@/lib/bso/doubleLoot.js';
+import { handleChristmasTripFinish } from '@/lib/bso/events/christmas2026/index.js';
 import { gods } from '@/lib/bso/minigames/divineDominion.js';
 import { mysteriousStepData } from '@/lib/bso/mysteryTrail.js';
 import { MysteryBoxes } from '@/lib/bso/openables/tables.js';
@@ -802,6 +803,10 @@ const tripFinishEffects: TripFinishEffect[] = [
 				};
 			}
 		}
+	},
+	{
+		name: 'Christmas 2026',
+		fn: handleChristmasTripFinish
 	}
 ];
 

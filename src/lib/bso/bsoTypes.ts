@@ -1,3 +1,4 @@
+import type { KrampusActivityMeta } from '@/lib/bso/events/christmas2026/krampus.js';
 import type { Kibble } from '@/lib/bso/kibble.js';
 import type { BathhouseTierName } from '@/lib/bso/minigames/baxtorianBathhouses.js';
 import type { Monkey } from '@/lib/bso/minigames/monkey-rumble/monkeyRumble.js';
@@ -153,6 +154,7 @@ export interface NewBossOptions extends ActivityTaskOptions {
 	quantity: number;
 	bossUsers: StoredBossUser[];
 	bossID: number;
+	christmasKrampus?: KrampusActivityMeta;
 }
 
 export type BSOActivityTaskData =

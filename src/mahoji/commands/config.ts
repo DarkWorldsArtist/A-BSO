@@ -1166,7 +1166,8 @@ export const configCommand = defineCommand({
 						{
 							type: 'String',
 							name: 'color',
-							description: 'Pick a preset color, enter any 6-char hex code (e.g. #4e42f5), or type reset.',
+							description:
+								'Pick a preset color, enter any 6-char hex code (e.g. #4e42f5), or type reset.',
 							required: false,
 							autocomplete: colorAutocomplete
 						}
@@ -1180,7 +1181,8 @@ export const configCommand = defineCommand({
 						{
 							type: 'String',
 							name: 'color',
-							description: 'Pick a preset color, enter any 6-char hex code (e.g. #4e42f5), or type reset.',
+							description:
+								'Pick a preset color, enter any 6-char hex code (e.g. #4e42f5), or type reset.',
 							required: false,
 							autocomplete: colorAutocomplete
 						}

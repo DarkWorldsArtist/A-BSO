@@ -14,6 +14,7 @@ import { paintCommand } from '@/lib/bso/commands/paint.js';
 import { ratesCommand } from '@/lib/bso/commands/rates.js';
 import { tamesCommand } from '@/lib/bso/commands/tames.js';
 import { testerShopCommand } from '@/lib/bso/commands/testershop.js';
+import { christmasCommand } from '@/lib/bso/events/christmas2026/index.js';
 
 import { globalConfig } from '@/lib/constants.js';
 import { activitiesCommand } from '@/mahoji/commands/activities.js';
@@ -186,7 +187,8 @@ export const allCommandsDONTIMPORT: AnyCommand[] = [
 	tamesCommand,
 	testerShopCommand,
 	bsoLeaguesCommand,
-	islandUpgradeCommand
+	islandUpgradeCommand,
+	christmasCommand
 ];
 
 if (!globalConfig.isProduction && testPotatoCommand) {

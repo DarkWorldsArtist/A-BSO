@@ -1,4 +1,5 @@
 import { syncPrescence } from '@/lib/bso/doubleLoot.js';
+import { christmasEventTicker } from '@/lib/bso/events/christmas2026/index.js';
 import { syncSlayerMaskLeaderboardCache } from '@/lib/bso/skills/slayer/slayerMaskLeaderboard.js';
 import { MTame } from '@/lib/bso/structures/MTame.js';
 import { runTameTask } from '@/lib/bso/tames/tameTasks.js';
@@ -373,6 +374,15 @@ LIMIT 10;`;
 				const mUser = await mUserFetch(id);
 				await mUser.syncCompletedAchievementDiaries().catch(err => Logging.logError(err));
 			}
+		}
+	},
+	{
+		name: 'Christmas 2026',
+		startupWait: Time.Second * 30,
+		interval: Time.Minute,
+		timer: null,
+		cb: async () => {
+			await christmasEventTicker();
 		}
 	}
 ];

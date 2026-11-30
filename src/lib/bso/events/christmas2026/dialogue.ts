@@ -1,0 +1,159 @@
+import type { ChristmasPhase, DailyModifierKey } from '@/lib/bso/events/christmas2026/constants.js';
+
+import { randArrItem } from 'node-rng';
+
+export const KRAMPUS_EPITHET_FIRST = [
+	'Chimney',
+	'Sleigh',
+	'Gift',
+	'Coal',
+	'Stocking',
+	'Reindeer',
+	'Workshop',
+	'Tinsel',
+	'Snowman',
+	'Bauble'
+] as const;
+
+export const KRAMPUS_EPITHET_SECOND = [
+	'Clogging',
+	'Wrecking',
+	'Hoarding',
+	'Snatching',
+	'Freezing',
+	'Crushing',
+	'Stomping',
+	'Pillaging',
+	'Ransacking',
+	'Shattering'
+] as const;
+
+export const KRAMPUS_EPITHET_NOUN = ['Menace', 'Fiend', 'Scourge', 'Terror', 'Raider', 'Nightmare'] as const;
+
+export function getKrampusEpithet(): string {
+	const a = `${randArrItem(KRAMPUS_EPITHET_FIRST)}-${randArrItem(KRAMPUS_EPITHET_SECOND)}`;
+	const b = `${randArrItem(KRAMPUS_EPITHET_FIRST)}-${randArrItem(KRAMPUS_EPITHET_SECOND)}`;
+	const noun = randArrItem(KRAMPUS_EPITHET_NOUN);
+	return `${a} ${b} ${noun}`;
+}
+
+export const CHRISTMAS_DIALOGUE = {
+	eventInactive: 'The Christmas 2026 event is not currently active.',
+	phaseLockedWorkshop: 'Santa Workshop has not opened yet. Check back when Phase 2 begins on December 8.',
+	phaseLockedOrnaments: 'Holiday Buff Ornaments are not unlocked yet. Check back when Phase 3 begins on December 15.',
+	ornamentsInert:
+		'The holiday magic has faded with the new year. Your ornaments remain in your bank as keepsakes, but their buffs are no longer active.',
+
+	wrappedParcelSelfOpen:
+		'You tug at the ribbon on your Wrapped parcel, but your minion swats your hand away. Christmas is about giving. Use `/christmas gift` to send it to another player (once per unique player).',
+
+	santaDay1ChatHead:
+		'Ho ho ho! Krampus has rolled into town and made off with half the workshop. Take these supplies, keep the tree lit, and knock some sense into him for me.',
+	antiSantaDay13ChatHead:
+		'Thirteenth of December, eh? Lucky you. I left a generous heap of coal in your stocking. Try not to spend it all in one place.',
+	santaDay25ChatHead:
+		'Merry Christmas, adventurer! You kept the workshop standing all month long. Help yourself to the final door, you earned every last box under the tree.',
+
+	treeTierChatHead: (tier: number, tierName: string, perkSummary: string) =>
+		`The Community Christmas Tree just reached Tier ${tier}: ${tierName}! ${perkSummary}. Keep those baubles coming!`,
+
+	treeTierAnnouncement: (tier: number, tierName: string, totalBaubles: number, perkSummary: string) =>
+		`**Community Christmas Tree - Tier ${tier} Unlocked: ${tierName}!**\nThe server has donated **${totalBaubles.toLocaleString()} Tree baubles**.\nUnlocked: ${perkSummary}.`,
+
+	krampusSpawnIntro: (phase: ChristmasPhase, bossTitle: string, enraged: boolean, summonerTag?: string): string => {
+		const prefix = enraged ? '[ENRAGED] ' : '';
+		const byLine = summonerTag ? `Summoned by ${summonerTag} with a Cracked sleigh bell. ` : '';
+		switch (phase) {
+			case 1:
+				return `${prefix}${byLine}A bitter draft sweeps across the workshop. **${bossTitle}** has arrived!`;
+			case 2:
+				return `${prefix}${byLine}Stolen workshop steel clangs in the snow. **${bossTitle}** has marched out of the blizzard!`;
+			case 3:
+				return enraged
+					? `${prefix}${byLine}The frost turns blinding white! **${bossTitle}** is furious and carrying double the loot!`
+					: `${prefix}${byLine}Freezing gales tear through the north. **${bossTitle}** stalks onto the field!`;
+			case 4:
+				return enraged
+					? `${prefix}${byLine}The air shatters like glass! **${bossTitle}** has broken loose at full strength with double the loot!`
+					: `${prefix}${byLine}The temperature plummets past freezing. **${bossTitle}** descends upon Gielinor!`;
+		}
+	},
+
+	krampusDepart: (bossName: string, count: number, durationText: string) =>
+		`A mass of **${count}** minion${count === 1 ? '' : 's'} marched off to fight **${bossName}**! They will return in ${durationText}.`,
+
+	krampusNoValidJoiners: (bossName: string) =>
+		`**${bossName}** waited around, saw nobody brave enough with enough Festive Feast food, and wandered back into the blizzard.`,
+
+	krampusDefeatedHeader: (bossName: string, count: number, enraged: boolean) =>
+		`**${enraged ? 'Enraged ' : ''}${bossName}** has been driven back by **${count}** minion${count === 1 ? '' : 's'}!`,
+
+	krampusSubzeroMilestone: (kills: number, bonusType: string) =>
+		`Subzero Krampus has been defeated ${kills} times across the server! The cold cracks open 1 hour of global **${bonusType}**!`,
+
+	chaseDrops: {
+		caduceus: (userTag: string) =>
+			`From the frozen ashes of Krampus's sack, **Caduceus** trots over and decides to follow ${userTag}!`,
+		smokey: (userTag: string) =>
+			`Even winter frost could not snuff him out. **Smokey** leapt straight out of Krampus's coal pile into ${userTag}'s bank!`,
+		auroraSantaHat: (userTag: string) =>
+			`Northern lights shimmer over the battlefield as ${userTag} snags an **Aurora santa hat** from Krampus!`,
+		christmasScythe: (userTag: string) =>
+			`${userTag} wrestled a **Christmas scythe** straight out of Krampus's frozen grip!`
+	},
+
+	giftSentReply: (
+		recipientTag: string,
+		uniqueCount: number,
+		maxUnique: number,
+		ptsAwarded: number,
+		bonusTicket: boolean
+	) =>
+		`Your minion wrapped up a Christmas Gift and dropped it under ${recipientTag}'s tree! They can open it with \`/gift open\`.\nUnique players gifted: **${uniqueCount}/${maxUnique}** (+${ptsAwarded} event points)${bonusTicket ? '\nMilestone bonus: You received **1x Christmas raffle ticket**!' : ''}`,
+
+	giftRecipientBoxName: (senderName: string) => `Xmas Gift: ${senderName}`.slice(0, 29),
+
+	giftErrors: {
+		self: 'You cannot gift a Wrapped parcel to yourself. Pick another player.',
+		bot: 'Bots do not celebrate Christmas, and they do not have banks.',
+		noMinion: 'That user does not have a minion yet, so your minion refused to leave the parcel on their doorstep.',
+		alreadyGifted: (recipientTag: string) =>
+			`You have already sent a Christmas gift to ${recipientTag} this month. Spread the cheer to someone new!`,
+		noParcel:
+			'You do not have any Wrapped parcels in your bank. Earn them from trips, Krampus, and the Advent Calendar.'
+	},
+
+	adventFlavor: {
+		1: 'On the 1st day of Christmas, Santa sent to me: a partridge in a pear tree (close enough).',
+		2: 'On the 2nd day of Christmas, Santa sent to me: two turtle doves from the Fishing Guild.',
+		3: 'On the 3rd day of Christmas, Santa sent to me: three French hens... actually, seed packs work better.',
+		4: 'On the 4th day of Christmas, Santa sent to me: four calling birds and a handful of nests.',
+		5: 'On the 5th day of Christmas, Santa sent to me: FIVE GOLD RINGS!',
+		6: 'On the 6th day of Christmas, Santa sent to me: six geese a-laying, and some kibble for your tame.',
+		7: 'On the 7th day of Christmas, Santa sent to me: seven swans a-swimming right into your fishing net.',
+		8: 'On the 8th day of Christmas, Santa sent to me: eight maids a-milking and the keys to Santa Workshop!',
+		9: 'On the 9th day of Christmas, Santa sent to me: nine ladies dancing (they definitely needed stamina potions).',
+		10: 'On the 10th day of Christmas, Santa sent to me: ten lords a-leaping down into the mines.',
+		11: 'On the 11th day of Christmas, Santa sent to me: eleven pipers piping and plenty of prayer.',
+		12: 'On the 12th day of Christmas, Santa sent to me: twelve drummers drumming straight out of Prifddinas.',
+		13: 'On the 13th day of Christmas, Anti-Santa hijacked the sleigh and dumped 13 Coal on your porch.',
+		14: 'On the 14th day of Christmas, Santa sent to me: fourteen frosty logs to keep the furnace roaring.',
+		15: 'On the 15th day of Christmas, Santa sent to me: fifteen baubles and your first Holiday Buff Ornament!',
+		16: 'On the 16th day of Christmas, Santa sent to me: sixteen brews for surviving Krampus.',
+		17: 'On the 17th day of Christmas, Santa sent to me: seventeen dragon bones and one very spicy sweater.',
+		18: 'On the 18th day of Christmas, Santa sent to me: eighteen elf elixirs fresh from the Divination colony.',
+		19: 'On the 19th day of Christmas, Santa sent to me: nineteen stone spirits and a pile of keys.',
+		20: 'On the 20th day of Christmas, Santa sent to me: twenty tame treats and the final Nutcracker piece.',
+		21: 'On the 21st day of Christmas, Santa sent to me: twenty-one winter wisps for the solstice.',
+		22: 'On the 22nd day of Christmas, Santa sent to me: twenty-two subzero shards and a fresh Christmas dye.',
+		23: 'On the 23rd day of Christmas, Santa sent to me: twenty-three baubles and a mystery impling.',
+		24: 'On the 24th day of Christmas, Santa sent to me: twenty-four rocktails for the Christmas Eve feast.',
+		25: 'On the 25th day of Christmas, Santa emptied the entire sleigh onto your bank. Merry Christmas!'
+	} as Record<number, string>,
+
+	modifierLabel: (_key: DailyModifierKey, name: string, desc: string) =>
+		`**Today's Event Modifier (${name}):** ${desc}`,
+
+	trophyAnnouncement: (lines: string[]) =>
+		`**Christmas 2026 Event Concluded - Trophy Winners!**\nThank you everyone for defending the workshop all December. Cascading Xmas trophies have been awarded:\n\n${lines.join('\n')}`
+};
