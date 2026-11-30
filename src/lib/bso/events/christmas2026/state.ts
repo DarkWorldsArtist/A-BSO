@@ -1,5 +1,6 @@
-import { allChristmasEvent2026Items } from '@/lib/bso/collection-log/holiday.js';
 import {
+	CHRISTMAS_2026_CL_ITEMS,
+	CHRISTMAS_2026_ENABLED,
 	type ChristmasPhase,
 	computeNaturalAdventDay,
 	computeNaturalModifier,
@@ -15,6 +16,7 @@ import {
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { reduceNumByPercent, Time } from '@oldschoolgg/toolkit';
 
 export interface ChristmasUserState {
 	claimedDays: number[];
@@ -165,7 +167,14 @@ export function getOrCreateUserState(state: ChristmasEventState, userId: string)
 }
 
 export function getEffectivePhase(state: ChristmasEventState, now = new Date()): ChristmasPhase {
-	return state.phaseOverride ?? computeNaturalPhase(now);
+	if (state.phaseOverride !== null) return state.phaseOverride;
+	if (state.dayOverride !== null) {
+		if (state.dayOverride >= 22) return 4;
+		if (state.dayOverride >= 15) return 3;
+		if (state.dayOverride >= 8) return 2;
+		return 1;
+	}
+	return computeNaturalPhase(now);
 }
 
 export function getEffectiveAdventDay(state: ChristmasEventState, now = new Date()): number {
@@ -202,6 +211,21 @@ export function getActiveOrnamentForUser(userId: string, now = new Date()): Orna
 		return null;
 	}
 	return state.users[userId]?.activeOrnament ?? null;
+}
+
+export function applyChristmasTripSpeedBonus(task: {
+	userID: string;
+	type: string;
+	duration: number;
+	users?: string[];
+}): void {
+	if (!CHRISTMAS_2026_ENABLED) return;
+	if (task.type === 'BossEvent') return;
+	if (task.users && task.users.length > 1) return;
+	const active = getActiveOrnamentForUser(task.userID);
+	if (active === 'dasher') {
+		task.duration = Math.max(Time.Second * 5, Math.floor(reduceNumByPercent(task.duration, 10)));
+	}
 }
 
 export function getTreeThresholds(state: ChristmasEventState): number[] {
@@ -247,7 +271,7 @@ export function computeUserScore(u: ChristmasUserState, clUniqueCount: number): 
 
 export function countUserChristmas2026CL(user: MUser): number {
 	let count = 0;
-	for (const id of allChristmasEvent2026Items) {
+	for (const id of CHRISTMAS_2026_CL_ITEMS) {
 		if (user.cl.has(id)) count++;
 	}
 	return count;

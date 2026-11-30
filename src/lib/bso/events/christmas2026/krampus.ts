@@ -706,7 +706,7 @@ export async function handleKrampusBossFinish(data: NewBossOptions): Promise<voi
 			reason: `Subzero Krampus ${milestone.kills} server kills milestone`,
 			loot: milestone.isLoot,
 			xp: !milestone.isLoot
-		});
+		}).catch(err => Logging.logError(err as Error));
 		await globalClient
 			.sendMessage(Channel.ChristmasChannel, {
 				content: CHRISTMAS_DIALOGUE.krampusSubzeroMilestone(milestone.kills, bonusLabel)

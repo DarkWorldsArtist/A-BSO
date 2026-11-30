@@ -1,8 +1,12 @@
 import { BSOItem } from '@/lib/bso/BSOItem.js';
 import { addDoubleTime } from '@/lib/bso/doubleLoot.js';
-import { ADVENT_DAYS, renderAdventCalendarText, STREAK_MILESTONES } from '@/lib/bso/events/christmas2026/advent.js';
 import {
-	ADVENT_CATCHUP_BAUBLE_COST,
+	buildAdventCalendarComponents,
+	executeAdventClaim,
+	getAdventCatchupCheck,
+	renderAdventCalendarText
+} from '@/lib/bso/events/christmas2026/advent.js';
+import {
 	BAUBLES_PER_RAFFLE_TICKET,
 	CHRISTMAS_2026_ENABLED,
 	type ChristmasPhase,
@@ -49,10 +53,11 @@ import {
 import { rollChristmasGiftLoot } from '@/lib/bso/events/christmas2026/tables.js';
 import { awardChristmasTrophies, getProjectedTrophyLabel } from '@/lib/bso/events/christmas2026/trophies.js';
 
-import { dateFm } from '@oldschoolgg/discord';
+import { dateFm, EmbedBuilder, type PaginatedPages } from '@oldschoolgg/discord';
 import { miniID, noOp, Time } from '@oldschoolgg/toolkit';
 import { percentChance } from 'node-rng';
 import { Bank } from 'oldschooljs';
+import { chunk } from 'remeda';
 
 import { GiftBoxStatus } from '@/prisma/main.js';
 import chatHeadImage from '@/lib/canvas/chatHeadImage.js';
@@ -80,14 +85,14 @@ async function processTreeTierUnlocks(state: ChristmasEventState): Promise<strin
 				amount: Time.Hour * tierDef.doubleXpHours,
 				reason: `Community Christmas Tree Tier ${tierDef.tier} (${tierDef.name})`,
 				xp: true
-			});
+			}).catch(err => Logging.logError(err as Error));
 		}
 		if (tierDef.doubleLootHours > 0) {
 			await addDoubleTime({
 				amount: Time.Hour * tierDef.doubleLootHours,
 				reason: `Community Christmas Tree Tier ${tierDef.tier} (${tierDef.name})`,
 				loot: true
-			});
+			}).catch(err => Logging.logError(err as Error));
 		}
 
 		const announcement = CHRISTMAS_DIALOGUE.treeTierAnnouncement(
@@ -286,7 +291,7 @@ export const christmasCommand = defineCommand({
 			]
 		}
 	],
-	run: async ({ options, user, channelId }) => {
+	run: async ({ options, user, channelId, interaction }) => {
 		if (!CHRISTMAS_2026_ENABLED) {
 			return CHRISTMAS_DIALOGUE.eventInactive;
 		}
@@ -344,9 +349,11 @@ export const christmasCommand = defineCommand({
 						const num = Number(rawVal);
 						if (!Number.isInteger(num) || num < 1 || num > 25) return 'Value must be 1-25 or auto.';
 						st.dayOverride = num;
+						st.phaseOverride = null;
 					}
 					saveChristmasState(st);
-					return `Advent day override set to **${st.dayOverride ?? 'auto'}** (effective: Day ${getEffectiveAdventDay(st)}).`;
+					const effPhase = getEffectivePhase(st);
+					return `Advent day override set to **${st.dayOverride ?? 'auto'}** (effective: Day ${getEffectiveAdventDay(st)}, Phase ${effPhase} - ${KRAMPUS_TIERS[effPhase].name}).`;
 				});
 			}
 
@@ -435,6 +442,10 @@ export const christmasCommand = defineCommand({
 					.add(BSOItem.SCROOGES_ORNAMENT, 1)
 					.add(BSOItem.KRAMPUS_BANE_ORNAMENT, 1)
 					.add(BSOItem.SLEIGHER_HELM, 1)
+					.add(BSOItem.SLEIGHER_BREASTPLATE, 1)
+					.add(BSOItem.SLEIGHER_PLATELEGS, 1)
+					.add(BSOItem.SLEIGHER_BOOTS, 1)
+					.add(BSOItem.SLEIGHER_BRACERS, 1)
 					.add(BSOItem.CHRISTMAS_SCYTHE, 1)
 					.add(BSOItem.BELL_OF_GOOD_CHEER, 1)
 					.add(32_934, 10)
@@ -466,15 +477,6 @@ export const christmasCommand = defineCommand({
 				return 'No Christmas 2026 points have been recorded yet.';
 			}
 
-			const top15 = leaderboard.slice(0, 15);
-			const lines = await Promise.all(
-				top15.map(async (entry, idx) => {
-					const rank = idx + 1;
-					const name = await Cache.getBadgedUsername(entry.userId);
-					return `${rank}. **${name}** - **${entry.breakdown.total} pts** (Krampus: ${entry.krampusKills} kc, On-time Advent: ${entry.onTimeDays}/25)`;
-				})
-			);
-
 			const myIdx = leaderboard.findIndex(e => e.userId === user.id);
 			let mySummary = 'You do not have any Christmas 2026 points yet.';
 			if (myIdx !== -1) {
@@ -483,11 +485,34 @@ export const christmasCommand = defineCommand({
 				const rank = myIdx + 1;
 				mySummary = [
 					`**Your Rank:** #${rank} of ${leaderboard.length} (**${b.total} pts**) | Projected Trophy: **${getProjectedTrophyLabel(rank)}**`,
-					`Breakdown: Advent ${b.advent}/${LEADERBOARD_CAPS.advent} | Tree ${b.tree}/${LEADERBOARD_CAPS.tree} | Gifting ${b.gifting}/${LEADERBOARD_CAPS.gifting} | Workshop ${b.workshop}/${LEADERBOARD_CAPS.workshop} | CL/Ornaments ${b.clAndOrnaments}/${LEADERBOARD_CAPS.clAndOrnaments} | Krampus ${b.krampus}`
+					`Advent ${b.advent}/${LEADERBOARD_CAPS.advent} | Tree ${b.tree}/${LEADERBOARD_CAPS.tree} | Gifting ${b.gifting}/${LEADERBOARD_CAPS.gifting} | Workshop ${b.workshop}/${LEADERBOARD_CAPS.workshop} | CL/Ornaments ${b.clAndOrnaments}/${LEADERBOARD_CAPS.clAndOrnaments} | Krampus ${b.krampus}`
 				].join('\n');
 			}
 
-			return `**Christmas 2026 Leaderboard**\n${lines.join('\n')}\n\n${mySummary}`;
+			const pageSize = 10;
+			const chunked = chunk(leaderboard, pageSize);
+			const pages: PaginatedPages = chunked.map((entries, pageIdx) => async () => {
+				const lines = await Promise.all(
+					entries.map(async (entry, i) => {
+						const rank = pageIdx * pageSize + i + 1;
+						const name = await Cache.getBadgedUsername(entry.userId);
+						return `**${rank}.** ${name} - **${entry.breakdown.total} pts** (Krampus: ${entry.krampusKills} kc, On-time Advent: ${entry.onTimeDays}/25)`;
+					})
+				);
+				return {
+					embeds: [
+						new EmbedBuilder()
+							.setTitle('Christmas 2026 Leaderboard')
+							.setColor(0x1f8b4c)
+							.setDescription(`${lines.join('\n')}\n\n${mySummary}`)
+							.setFooter({
+								text: `Page ${pageIdx + 1}/${chunked.length} | ${leaderboard.length} players ranked`
+							})
+					]
+				};
+			});
+
+			return interaction.makePaginatedMessage({ pages });
 		}
 
 		if (options.ornament) {
@@ -575,90 +600,24 @@ export const christmasCommand = defineCommand({
 
 		if (options.calendar) {
 			const uState = getOrCreateUserState(currentState, user.id);
-			return renderAdventCalendarText(currentState, uState, nowDate);
+			return {
+				content: renderAdventCalendarText(currentState, uState, nowDate),
+				components: buildAdventCalendarComponents(user.id, currentState, uState, nowDate)
+			};
 		}
 
 		if (options.claim) {
-			return withChristmasLock(async () => {
-				const st = getChristmasState();
-				const uState = getOrCreateUserState(st, user.id);
-				const todayDay = getEffectiveAdventDay(st, nowDate);
-				if (todayDay < 1) {
-					return 'The Advent Calendar has not opened yet.';
-				}
-
-				const requestedDay = options.claim!.day ?? todayDay;
-				if (requestedDay < 1 || requestedDay > 25) {
-					return 'Choose a valid Advent day between 1 and 25.';
-				}
-				if (requestedDay > todayDay) {
-					return `Day ${requestedDay} is still locked. Today is Day ${todayDay}.`;
-				}
-				if (uState.claimedDays.includes(requestedDay)) {
-					return `You have already claimed Advent Day ${requestedDay}.`;
-				}
-
-				const dayDef = ADVENT_DAYS[requestedDay - 1];
-				const isOnTime = requestedDay === todayDay;
-				let catchupNote = '';
-
-				if (!isOnTime) {
-					if (uState.krampusCatchupCredits >= 1) {
-						uState.krampusCatchupCredits -= 1;
-						catchupNote = ' (Caught up using 1 Krampus catch-up credit)';
-					} else if (user.bank.amount(BSOItem.TREE_BAUBLE) >= ADVENT_CATCHUP_BAUBLE_COST) {
-						await user.removeItemsFromBank(new Bank().add(BSOItem.TREE_BAUBLE, ADVENT_CATCHUP_BAUBLE_COST));
-						catchupNote = ` (Caught up by spending ${ADVENT_CATCHUP_BAUBLE_COST}x Tree bauble)`;
-					} else {
-						return `To catch up missed Day ${requestedDay}, you need either **1 Krampus catch-up credit** (earned from Krampus kills) or **${ADVENT_CATCHUP_BAUBLE_COST}x Tree bauble** in your bank.`;
-					}
-				}
-
-				const totalLoot = dayDef.rewards();
-				uState.claimedDays.push(requestedDay);
-				if (isOnTime) {
-					uState.onTimeDays.push(requestedDay);
-				}
-
-				const streakLines: string[] = [];
-				if (isOnTime) {
-					for (const ms of STREAK_MILESTONES) {
-						if (
-							uState.onTimeDays.length >= ms.milestone &&
-							!uState.claimedStreakMilestones.includes(ms.milestone)
-						) {
-							const bonus = ms.rewards();
-							totalLoot.add(bonus);
-							uState.claimedStreakMilestones.push(ms.milestone);
-							streakLines.push(`**${ms.milestone} On-Time Claims Milestone Bonus (+25 pts):** ${bonus}`);
-						}
-					}
-				}
-
-				uState.lastScoreUpdateAt = Date.now();
-				await user.addItemsToBank({ items: totalLoot, collectionLog: true });
-				saveChristmasState(st);
-
-				const ptsEarned = isOnTime ? LEADERBOARD_POINTS.adventOnTime : LEADERBOARD_POINTS.adventCatchup;
-				const content = [
-					`**Advent Day ${requestedDay}: ${dayDef.title}**${catchupNote}`,
-					dayDef.flavor,
-					`You received: **${totalLoot}** (+${ptsEarned} event points)`,
-					...streakLines
-				].join('\n');
-
-				if (dayDef.chatHead && dayDef.chatHeadText) {
-					const headFile = await chatHeadImage({
-						head: dayDef.chatHead,
-						content: dayDef.chatHeadText
-					}).catch(() => null);
-					if (headFile) {
-						return { content, files: [headFile] };
-					}
-				}
-
-				return content;
-			});
+			const todayDay = getEffectiveAdventDay(currentState, nowDate);
+			const requestedDay = options.claim.day ?? todayDay;
+			const check = getAdventCatchupCheck(user, currentState, requestedDay, nowDate);
+			if (check.status === 'error') {
+				return check.message;
+			}
+			if (check.status === 'needs_confirm') {
+				await interaction.confirmation(check.confirmPrompt);
+			}
+			const result = await executeAdventClaim({ user, requestedDay, nowDate });
+			return result.response;
 		}
 
 		if (options.tree) {
@@ -672,34 +631,55 @@ export const christmasCommand = defineCommand({
 				return `- [${unlocked ? 'UNLOCKED' : 'LOCKED'}] **Tier ${t.tier}: ${t.name}** (${thresholds[i].toLocaleString()} baubles) - ${t.perkSummary}`;
 			});
 
-			const topDonors = Object.entries(currentState.users)
+			const allDonors = Object.entries(currentState.users)
 				.filter(([, u]) => u.treeBaublesDonated > 0)
-				.sort((a, b) => b[1].treeBaublesDonated - a[1].treeBaublesDonated)
-				.slice(0, 10);
-
-			const donorLines =
-				topDonors.length > 0
-					? await Promise.all(
-							topDonors.map(async ([uid, u], idx) => {
-								const name = await Cache.getBadgedUsername(uid);
-								return `${idx + 1}. **${name}**: ${u.treeBaublesDonated.toLocaleString()} baubles`;
-							})
-						)
-					: ['No donations yet.'];
+				.sort((a, b) => b[1].treeBaublesDonated - a[1].treeBaublesDonated);
 
 			const finalTarget = thresholds[thresholds.length - 1];
-			return [
-				`**Community Christmas Tree**`,
+			const headerText = [
 				`Total Donated: **${currentState.treeTotalBaubles.toLocaleString()} / ${finalTarget.toLocaleString()} Tree baubles** ${renderProgressBar(currentState.treeTotalBaubles, finalTarget)}`,
 				'',
 				'**Tiers:**',
 				...tierLines,
 				'',
-				`**Your Donations:** ${uState.treeBaublesDonated.toLocaleString()} baubles (${Math.min(LEADERBOARD_CAPS.tree, uState.treeBaublesDonated)}/${LEADERBOARD_CAPS.tree} Tree pts) | Raffle tickets from donations today: **${ticketsToday}/${DAILY_TREE_TICKET_CAP}** (${BAUBLES_PER_RAFFLE_TICKET} baubles = 1 ticket)`,
-				'',
-				'**Top Donors:**',
-				...donorLines
+				`**Your Donations:** ${uState.treeBaublesDonated.toLocaleString()} baubles (${Math.min(LEADERBOARD_CAPS.tree, uState.treeBaublesDonated)}/${LEADERBOARD_CAPS.tree} Tree pts) | Daily tickets: **${ticketsToday}/${DAILY_TREE_TICKET_CAP}** (${BAUBLES_PER_RAFFLE_TICKET} baubles = 1 ticket)`
 			].join('\n');
+
+			if (allDonors.length === 0) {
+				return {
+					embeds: [
+						new EmbedBuilder()
+							.setTitle('Community Christmas Tree')
+							.setColor(0x1f8b4c)
+							.setDescription(`${headerText}\n\n**Top Donors:**\nNo donations yet.`)
+					]
+				};
+			}
+
+			const pageSize = 10;
+			const chunked = chunk(allDonors, pageSize);
+			const pages: PaginatedPages = chunked.map((entries, pageIdx) => async () => {
+				const donorLines = await Promise.all(
+					entries.map(async ([uid, u], i) => {
+						const rank = pageIdx * pageSize + i + 1;
+						const name = await Cache.getBadgedUsername(uid);
+						return `**${rank}.** ${name}: ${u.treeBaublesDonated.toLocaleString()} baubles`;
+					})
+				);
+				return {
+					embeds: [
+						new EmbedBuilder()
+							.setTitle('Community Christmas Tree')
+							.setColor(0x1f8b4c)
+							.setDescription(`${headerText}\n\n**Top Donors:**\n${donorLines.join('\n')}`)
+							.setFooter({
+								text: `Page ${pageIdx + 1}/${chunked.length} | ${allDonors.length} donors`
+							})
+					]
+				};
+			});
+
+			return interaction.makePaginatedMessage({ pages });
 		}
 
 		if (options.donate) {

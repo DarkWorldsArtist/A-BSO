@@ -1,7 +1,7 @@
 import { BSOItem } from '@/lib/bso/BSOItem.js';
 
 import { Time } from '@oldschoolgg/toolkit';
-import { Bank, Items } from 'oldschooljs';
+import { Bank } from 'oldschooljs';
 
 export const CHRISTMAS_2026_ENABLED = true;
 
@@ -15,8 +15,8 @@ export const KRAMPUS_OVERLAP_GUARD_MS = Time.Minute * 20;
 export const KRAMPUS_MAX_PARTY_SIZE = 250;
 export const KRAMPUS_HEALING_NEEDED = 60;
 export const KRAMPUS_SLEIGHER_FULL_SET_HEALING = 40;
-export const KRAMPUS_SPAWN_INTERVAL_NORMAL_MS = Time.Hour * 5;
-export const KRAMPUS_SPAWN_INTERVAL_SUBZERO_MS = Time.Hour * 3;
+export const KRAMPUS_SPAWN_INTERVAL_NORMAL_MS = Time.Hour * 12;
+export const KRAMPUS_SPAWN_INTERVAL_SUBZERO_MS = Time.Hour * 8;
 export const KRAMPUS_SUBZERO_DOUBLE_MILESTONE = 15;
 
 export const BAUBLES_PER_RAFFLE_TICKET = 10;
@@ -128,7 +128,7 @@ export const FESTIVE_EATABLES: FestiveEatable[] = [
 	{ id: 27_563, name: 'Eggnog', healAmount: 10 },
 	{ id: BSOItem.GINGERBREAD, name: 'Gingerbread', healAmount: 12 },
 	{ id: 26_294, name: 'Festive mulled wine', healAmount: 15 },
-	{ id: Items.getOrThrow('Christmas pudding').id, name: 'Christmas pudding', healAmount: 20 },
+	{ id: 62_110, name: 'Christmas pudding', healAmount: 20 },
 	{ id: 32_934, name: 'Christmas dinner', healAmount: 30 }
 ];
 
@@ -144,6 +144,24 @@ export const KRAMPUS_CL_UNIQUES: number[] = [
 	...SLEIGHER_ARMOUR_IDS,
 	BSOItem.CHRISTMAS_SCYTHE,
 	BSOItem.BELL_OF_GOOD_CHEER
+];
+
+export const CHRISTMAS_2026_CL_ITEMS: number[] = [
+	BSOItem.MISFIT_PRESENT,
+	BSOItem.CADUCEUS,
+	BSOItem.SLEIGHER_HELM,
+	BSOItem.SLEIGHER_BREASTPLATE,
+	BSOItem.SLEIGHER_PLATELEGS,
+	BSOItem.SLEIGHER_BRACERS,
+	BSOItem.SLEIGHER_BOOTS,
+	BSOItem.CHRISTMAS_SCYTHE,
+	BSOItem.AURORA_SANTA_HAT,
+	BSOItem.BELL_OF_GOOD_CHEER,
+	BSOItem.DASHERS_ORNAMENT,
+	BSOItem.SMOKEYS_ORNAMENT,
+	BSOItem.SCROOGES_ORNAMENT,
+	BSOItem.KRAMPUS_BANE_ORNAMENT,
+	BSOItem.FESTIVE_WORKSHOP_CRATE
 ];
 
 export type OrnamentKey = 'dasher' | 'smokey' | 'scrooge' | 'krampus_bane';
@@ -197,7 +215,7 @@ export const DEFAULT_TREE_TIERS: TreeTierDef[] = [
 	{
 		tier: 1,
 		name: 'Lit Branches',
-		defaultThreshold: 1_500,
+		defaultThreshold: 1_000,
 		doubleXpHours: 2,
 		doubleLootHours: 0,
 		perkSummary: '+10% passive festive drops and 2h Double XP'
@@ -205,7 +223,7 @@ export const DEFAULT_TREE_TIERS: TreeTierDef[] = [
 	{
 		tier: 2,
 		name: 'Tinsel and Garlands',
-		defaultThreshold: 4_500,
+		defaultThreshold: 3_000,
 		doubleXpHours: 0,
 		doubleLootHours: 2,
 		perkSummary: '+20% bonus crate chance in Santa Workshop and 2h Double Loot'
@@ -213,7 +231,7 @@ export const DEFAULT_TREE_TIERS: TreeTierDef[] = [
 	{
 		tier: 3,
 		name: 'Festive Glow',
-		defaultThreshold: 9_000,
+		defaultThreshold: 6_000,
 		doubleXpHours: 3,
 		doubleLootHours: 0,
 		perkSummary: 'Extra winter trip baubles and 3h Double XP'
@@ -221,7 +239,7 @@ export const DEFAULT_TREE_TIERS: TreeTierDef[] = [
 	{
 		tier: 4,
 		name: 'Blizzard Beacon',
-		defaultThreshold: 14_000,
+		defaultThreshold: 9_500,
 		doubleXpHours: 0,
 		doubleLootHours: 3,
 		perkSummary: '+10% Enraged Krampus spawn chance and 3h Double Loot'
@@ -229,7 +247,7 @@ export const DEFAULT_TREE_TIERS: TreeTierDef[] = [
 	{
 		tier: 5,
 		name: 'Star on Top',
-		defaultThreshold: 20_000,
+		defaultThreshold: 13_500,
 		doubleXpHours: 6,
 		doubleLootHours: 6,
 		perkSummary: '6h Double Loot, 6h Double XP, Christmas Party Room and bonus Lottery pool'
@@ -321,7 +339,7 @@ export const DAILY_MODIFIERS: Record<DailyModifierKey, DailyModifierInfo> = {
 	climax: {
 		key: 'climax',
 		name: 'Christmas Climax',
-		description: 'All daily modifiers active at once, 3h Subzero Krampus spawns, and peak holiday rates.'
+		description: 'All daily modifiers active at once, 8h Subzero Krampus spawns, and peak holiday rates.'
 	}
 };
 

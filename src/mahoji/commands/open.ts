@@ -1,4 +1,5 @@
-import { CHRISTMAS_DIALOGUE } from '@/lib/bso/events/christmas2026/index.js';
+import { BSOItem } from '@/lib/bso/BSOItem.js';
+import { CHRISTMAS_DIALOGUE } from '@/lib/bso/events/christmas2026/dialogue.js';
 
 import { truncateString } from '@oldschoolgg/toolkit';
 import { clamp } from 'remeda';
@@ -22,9 +23,12 @@ export const openCommand = defineCommand({
 			autocomplete: async ({ value, user }: StringAutoComplete) => {
 				return user.bank
 					.items()
-					.filter(i => allOpenablesIDs.has(i[0].id))
+					.filter(i => allOpenablesIDs.has(i[0].id) || i[0].id === BSOItem.WRAPPED_PARCEL)
 					.filter(i => {
 						if (!value) return true;
+						if (i[0].id === BSOItem.WRAPPED_PARCEL) {
+							return ['wrapped parcel', 'parcel'].some(val => val.includes(value.toLowerCase()));
+						}
 						const openable = allOpenables.find(o => o.id === i[0].id);
 						if (!openable) return false;
 						return [i[0].name.toLowerCase(), ...openable.aliases].some(val =>
@@ -82,6 +86,10 @@ export const openCommand = defineCommand({
 			return 'The quantity must be a positive integer.';
 		}
 
+		if (options.name.toLowerCase().includes('wrapped parcel') || options.name.toLowerCase() === 'parcel') {
+			return CHRISTMAS_DIALOGUE.wrappedParcelSelfOpen;
+		}
+
 		if (options.open_until) {
 			return abstractedOpenUntilCommand(
 				rng,
@@ -98,10 +106,6 @@ export const openCommand = defineCommand({
 
 		if (options.name.toLowerCase() === 'all') {
 			return abstractedOpenCommand(rng, interaction, user, ['all'], 'auto', false);
-		}
-
-		if (options.name.toLowerCase().includes('wrapped parcel')) {
-			return CHRISTMAS_DIALOGUE.wrappedParcelSelfOpen;
 		}
 
 		return abstractedOpenCommand(rng, interaction, user, [options.name], options.quantity, options.disable_pets);

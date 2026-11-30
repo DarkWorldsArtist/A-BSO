@@ -21,7 +21,7 @@ import {
 } from '@/lib/bso/events/christmas2026/tables.js';
 import { awardChristmasTrophies } from '@/lib/bso/events/christmas2026/trophies.js';
 
-import { reduceNumByPercent, Time } from '@oldschoolgg/toolkit';
+import { Time } from '@oldschoolgg/toolkit';
 import { percentChance, roll } from 'node-rng';
 import { Bank } from 'oldschooljs';
 
@@ -143,21 +143,6 @@ const DG_OR_ISLAND_TYPES = new Set<string>([
 	'ConstructionContracts'
 ]);
 
-export function applyChristmasTripSpeedBonus(task: {
-	userID: string;
-	type: string;
-	duration: number;
-	users?: string[];
-}): void {
-	if (!CHRISTMAS_2026_ENABLED) return;
-	if (task.type === 'BossEvent') return;
-	if (task.users && task.users.length > 1) return;
-	const active = getActiveOrnamentForUser(task.userID);
-	if (active === 'dasher') {
-		task.duration = Math.max(Time.Second * 5, Math.floor(reduceNumByPercent(task.duration, 10)));
-	}
-}
-
 export async function handleChristmasTripFinish({
 	data,
 	user,
@@ -191,52 +176,61 @@ export async function handleChristmasTripFinish({
 	const friActive = isDgOrIsland && isModifierActive(state, 'fri');
 	const sunActive = isModifierActive(state, 'sun');
 
-	const baubleMult = (monActive ? 2 : 1) * (friActive ? 2 : 1) * (sunActive ? 1.5 : 1) * dropBoost;
-	const expectedBaubles = (minutes / 4.5) * baubleMult;
+	const baubleMult = (monActive ? 1.75 : 1) * (friActive ? 1.5 : 1) * (sunActive ? 1.25 : 1) * dropBoost;
+	const expectedBaubles = (minutes / 15) * baubleMult;
 	let baubles = Math.floor(expectedBaubles);
 	if (percentChance((expectedBaubles - baubles) * 100)) baubles += 1;
-	if (hasTier3 && minutes >= 10) baubles += 1;
+	if (hasTier3 && minutes >= 20 && percentChance(50)) baubles += 1;
 	if (baubles > 0) {
 		loot.add(BSOItem.TREE_BAUBLE, baubles);
 	}
 
-	const feastChanceDenom = Math.max(2, Math.round(6 / ((monActive ? 2 : 1) * dropBoost)));
+	const feastChanceDenom = Math.max(10, Math.round(35 / ((monActive ? 1.5 : 1) * dropBoost)));
 	for (let m = 0; m < minutes; m++) {
 		if (roll(feastChanceDenom)) {
 			loot.add(krampusFeastTable.roll(1));
 		}
 	}
 
-	const misfitDenom = Math.max(10, Math.round(35 / ((tueActive ? 1.5 : 1) * (friActive ? 1.5 : 1) * dropBoost)));
+	const misfitDenom = Math.max(40, Math.round(120 / ((tueActive ? 1.4 : 1) * (friActive ? 1.3 : 1) * dropBoost)));
 	for (let m = 0; m < minutes; m++) {
 		if (roll(misfitDenom)) {
 			loot.add(BSOItem.MISFIT_PRESENT, 1);
 		}
 	}
 
-	const parcelDenom = Math.max(15, Math.round(45 / dropBoost));
+	const parcelDenom = Math.max(60, Math.round(180 / dropBoost));
 	for (let m = 0; m < minutes; m++) {
 		if (roll(parcelDenom)) {
 			loot.add(BSOItem.WRAPPED_PARCEL, 1);
 		}
 	}
 
-	if (tueActive && roll(Math.max(10, Math.round(90 / Math.max(1, minutes / 5))))) {
-		loot.add(BSOItem.CRACKED_SLEIGH_BELL, 1);
+	if (tueActive) {
+		for (let m = 0; m < minutes; m++) {
+			if (roll(240)) {
+				loot.add(BSOItem.CRACKED_SLEIGH_BELL, 1);
+			}
+		}
 	}
 
-	if (thuActive && percentChance(Math.min(85, 25 + minutes * 2))) {
-		loot.add(BSOItem.TREE_BAUBLE, 3);
-		if (percentChance(30)) {
+	if (thuActive && percentChance(Math.min(35, minutes))) {
+		loot.add(BSOItem.TREE_BAUBLE, 1);
+		if (percentChance(15)) {
 			loot.add(BSOItem.MISFIT_PRESENT, 1);
 		}
 	}
 
 	const activeOrnament = getActiveOrnamentForUser(user.id);
-	if (activeOrnament === 'smokey' && percentChance(15)) {
+	const ornamentProcChance = Math.min(15, Math.max(1, Math.round(minutes * 0.5)));
+	if (activeOrnament === 'smokey' && percentChance(ornamentProcChance)) {
 		loot.add(smokeyBonusBoxTable.roll(1));
 	}
-	if (activeOrnament === 'scrooge' && (isPvM || data.type === 'ClueCompletion') && percentChance(15)) {
+	if (
+		activeOrnament === 'scrooge' &&
+		(isPvM || data.type === 'ClueCompletion') &&
+		percentChance(ornamentProcChance)
+	) {
 		loot.add(scroogeBonusPvMLootTable.roll(1));
 	}
 

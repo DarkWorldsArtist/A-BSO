@@ -1,4 +1,4 @@
-import { applyChristmasTripSpeedBonus } from '@/lib/bso/events/christmas2026/index.js';
+import { applyChristmasTripSpeedBonus } from '@/lib/bso/events/christmas2026/state.js';
 
 import { UserError } from '@oldschoolgg/toolkit';
 import { omit } from 'remeda';

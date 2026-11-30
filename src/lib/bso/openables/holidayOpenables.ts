@@ -1,4 +1,4 @@
-import { christmas2026Openables } from '@/lib/bso/events/christmas2026/index.js';
+import { christmas2026Openables } from '@/lib/bso/events/christmas2026/tables.js';
 import {
 	BeachMysteryBoxTable,
 	IndependenceBoxTable,

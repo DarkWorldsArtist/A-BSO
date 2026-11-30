@@ -39,7 +39,7 @@ export function getKrampusEpithet(): string {
 
 export const CHRISTMAS_DIALOGUE = {
 	eventInactive: 'The Christmas 2026 event is not currently active.',
-	phaseLockedWorkshop: 'Santa Workshop has not opened yet. Check back when Phase 2 begins on December 8.',
+	phaseLockedWorkshop: "Santa's Workshop has not opened yet. Check back when Phase 2 begins on December 8.",
 	phaseLockedOrnaments: 'Holiday Buff Ornaments are not unlocked yet. Check back when Phase 3 begins on December 15.',
 	ornamentsInert:
 		'The holiday magic has faded with the new year. Your ornaments remain in your bank as keepsakes, but their buffs are no longer active.',
@@ -48,11 +48,11 @@ export const CHRISTMAS_DIALOGUE = {
 		'You tug at the ribbon on your Wrapped parcel, but your minion swats your hand away. Christmas is about giving. Use `/christmas gift` to send it to another player (once per unique player).',
 
 	santaDay1ChatHead:
-		'Ho ho ho! Krampus has rolled into town and made off with half the workshop. Take these supplies, keep the tree lit, and knock some sense into him for me.',
+		"Ho ho ho! Krampus has rolled into town and made off with half the workshop. Won't you help me knock some sense into him?.",
 	antiSantaDay13ChatHead:
 		'Thirteenth of December, eh? Lucky you. I left a generous heap of coal in your stocking. Try not to spend it all in one place.',
 	santaDay25ChatHead:
-		'Merry Christmas, adventurer! You kept the workshop standing all month long. Help yourself to the final door, you earned every last box under the tree.',
+		"Merry Christmas, adventurer! You kept the workshop standing all month long. Help yourself to the final day, you've earned every reward.",
 
 	treeTierChatHead: (tier: number, tierName: string, perkSummary: string) =>
 		`The Community Christmas Tree just reached Tier ${tier}: ${tierName}! ${perkSummary}. Keep those baubles coming!`,
@@ -67,7 +67,7 @@ export const CHRISTMAS_DIALOGUE = {
 			case 1:
 				return `${prefix}${byLine}A bitter draft sweeps across the workshop. **${bossTitle}** has arrived!`;
 			case 2:
-				return `${prefix}${byLine}Stolen workshop steel clangs in the snow. **${bossTitle}** has marched out of the blizzard!`;
+				return `${prefix}${byLine}Stolen steel bangs in the snow. **${bossTitle}** has marched out of the blizzard!`;
 			case 3:
 				return enraged
 					? `${prefix}${byLine}The frost turns blinding white! **${bossTitle}** is furious and carrying double the loot!`
@@ -75,7 +75,7 @@ export const CHRISTMAS_DIALOGUE = {
 			case 4:
 				return enraged
 					? `${prefix}${byLine}The air shatters like glass! **${bossTitle}** has broken loose at full strength with double the loot!`
-					: `${prefix}${byLine}The temperature plummets past freezing. **${bossTitle}** descends upon Gielinor!`;
+					: `${prefix}${byLine}The temperature plummets far past freezing. **${bossTitle}** descends upon you!`;
 		}
 	},
 
@@ -83,21 +83,21 @@ export const CHRISTMAS_DIALOGUE = {
 		`A mass of **${count}** minion${count === 1 ? '' : 's'} marched off to fight **${bossName}**! They will return in ${durationText}.`,
 
 	krampusNoValidJoiners: (bossName: string) =>
-		`**${bossName}** waited around, saw nobody brave enough with enough Festive Feast food, and wandered back into the blizzard.`,
+		`**${bossName}** waited around, saw nobody brave enough to face him, and wandered back into the blizzard.`,
 
 	krampusDefeatedHeader: (bossName: string, count: number, enraged: boolean) =>
 		`**${enraged ? 'Enraged ' : ''}${bossName}** has been driven back by **${count}** minion${count === 1 ? '' : 's'}!`,
 
 	krampusSubzeroMilestone: (kills: number, bonusType: string) =>
-		`Subzero Krampus has been defeated ${kills} times across the server! The cold cracks open 1 hour of global **${bonusType}**!`,
+		`Subzero Krampus has been defeated ${kills} times across the server! Some of the ice melts away giving 1 hour of global **${bonusType}**!`,
 
 	chaseDrops: {
 		caduceus: (userTag: string) =>
-			`From the frozen ashes of Krampus's sack, **Caduceus** trots over and decides to follow ${userTag}!`,
+			`From the depths of Krampus' sack, **Caduceus** trots over and decides to follow ${userTag}!`,
 		smokey: (userTag: string) =>
-			`Even winter frost could not snuff him out. **Smokey** leapt straight out of Krampus's coal pile into ${userTag}'s bank!`,
+			`Even the most joyless spirits couldn't keep him down! **Smokey** leapt straight out of Krampus's coal pile into ${userTag}'s bank!`,
 		auroraSantaHat: (userTag: string) =>
-			`Northern lights shimmer over the battlefield as ${userTag} snags an **Aurora santa hat** from Krampus!`,
+			`The northern lights shimmer over the battlefield as ${userTag} snags an **Aurora santa hat** from Krampus!`,
 		christmasScythe: (userTag: string) =>
 			`${userTag} wrestled a **Christmas scythe** straight out of Krampus's frozen grip!`
 	},
@@ -125,30 +125,30 @@ export const CHRISTMAS_DIALOGUE = {
 
 	adventFlavor: {
 		1: 'On the 1st day of Christmas, Santa sent to me: a partridge in a pear tree (close enough).',
-		2: 'On the 2nd day of Christmas, Santa sent to me: two turtle doves from the Fishing Guild.',
+		2: 'On the 2nd day of Christmas, Santa sent to me: two turtle doves that seem to be dead.',
 		3: 'On the 3rd day of Christmas, Santa sent to me: three French hens... actually, seed packs work better.',
-		4: 'On the 4th day of Christmas, Santa sent to me: four calling birds and a handful of nests.',
+		4: 'On the 4th day of Christmas, Santa sent to me: four calling birds (or their nests, at least).',
 		5: 'On the 5th day of Christmas, Santa sent to me: FIVE GOLD RINGS!',
-		6: 'On the 6th day of Christmas, Santa sent to me: six geese a-laying, and some kibble for your tame.',
-		7: 'On the 7th day of Christmas, Santa sent to me: seven swans a-swimming right into your fishing net.',
-		8: 'On the 8th day of Christmas, Santa sent to me: eight maids a-milking and the keys to Santa Workshop!',
+		6: "On the 6th day of Christmas, Santa sent to me: six geese a-laying, and some kibble for your tame you don't yet have!",
+		7: 'On the 7th day of Christmas, Santa sent to me: seven rocktails a-swimming right into your fishing net.',
+		8: "On the 8th day of Christmas, Santa sent to me: eight maids a-milking and the keys to Santa's Workshop!",
 		9: 'On the 9th day of Christmas, Santa sent to me: nine ladies dancing (they definitely needed stamina potions).',
 		10: 'On the 10th day of Christmas, Santa sent to me: ten lords a-leaping down into the mines.',
 		11: 'On the 11th day of Christmas, Santa sent to me: eleven pipers piping and plenty of prayer.',
 		12: 'On the 12th day of Christmas, Santa sent to me: twelve drummers drumming straight out of Prifddinas.',
 		13: 'On the 13th day of Christmas, Anti-Santa hijacked the sleigh and dumped 13 Coal on your porch.',
-		14: 'On the 14th day of Christmas, Santa sent to me: fourteen frosty logs to keep the furnace roaring.',
+		14: 'On the 14th day of Christmas, Santa sent to me: fourteen stocky logs to keep the furnace roaring.',
 		15: 'On the 15th day of Christmas, Santa sent to me: fifteen baubles and your first Holiday Buff Ornament!',
-		16: 'On the 16th day of Christmas, Santa sent to me: sixteen brews for surviving Krampus.',
+		16: 'On the 16th day of Christmas, Santa sent to me: sixteen brews for surviving adventures.',
 		17: 'On the 17th day of Christmas, Santa sent to me: seventeen dragon bones and one very spicy sweater.',
-		18: 'On the 18th day of Christmas, Santa sent to me: eighteen elf elixirs fresh from the Divination colony.',
+		18: 'On the 18th day of Christmas, Santa sent to me: eighteen elven elixirs fresh for Divination.',
 		19: 'On the 19th day of Christmas, Santa sent to me: nineteen stone spirits and a pile of keys.',
 		20: 'On the 20th day of Christmas, Santa sent to me: twenty tame treats and the final Nutcracker piece.',
 		21: 'On the 21st day of Christmas, Santa sent to me: twenty-one winter wisps for the solstice.',
 		22: 'On the 22nd day of Christmas, Santa sent to me: twenty-two subzero shards and a fresh Christmas dye.',
 		23: 'On the 23rd day of Christmas, Santa sent to me: twenty-three baubles and a mystery impling.',
 		24: 'On the 24th day of Christmas, Santa sent to me: twenty-four rocktails for the Christmas Eve feast.',
-		25: 'On the 25th day of Christmas, Santa emptied the entire sleigh onto your bank. Merry Christmas!'
+		25: 'On the 25th day of Christmas, Santa emptied the entire sleigh into your bank. Merry Christmas!'
 	} as Record<number, string>,
 
 	modifierLabel: (_key: DailyModifierKey, name: string, desc: string) =>
