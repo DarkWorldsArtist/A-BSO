@@ -1,5 +1,6 @@
 import { BSOItem } from '@/lib/bso/BSOItem.js';
 import type { DOAStoredRaid } from '@/lib/bso/bsoTypes.js';
+import { empyreanOutfit } from '@/lib/bso/collection-log/main.js';
 
 import { bold } from '@oldschoolgg/discord';
 import {
@@ -77,13 +78,13 @@ maxRange.set('ammo', { item: BSOItem.OBSIDIAN_JAVELIN, quantity: 100_000 });
 
 export const maxMelee = new Gear({
 	cape: 'Tzkal cape',
-	ring: 'Searcrown band',
-	head: 'Empyrean greathelm',
+	ring: 'Ignis ring(i)',
+	head: 'Gorajan warrior helmet',
 	neck: "Brawler's hook necklace",
-	body: 'Empyrean greatplate',
-	hands: 'Empyrean greatgauntlets',
-	legs: 'Empyrean greatgreaves',
-	feet: 'Empyrean greatsabaton',
+	body: 'Gorajan warrior top',
+	hands: 'Gorajan warrior gloves',
+	legs: 'Gorajan warrior legs',
+	feet: 'Gorajan warrior boots',
 	'2h': 'Atlantean trident'
 });
 
@@ -382,6 +383,11 @@ export const DOARooms: AtlantisRoom[] = [
 				name: 'TzKal cape',
 				percent: 9,
 				has: user => user.gear.melee.hasEquipped('TzKal cape')
+			},
+			{
+				name: 'Empyrean armor',
+				percent: 5,
+				has: user => user.gear.melee.hasEquipped(empyreanOutfit, true)
 			},
 			{
 				name: 'Searcrown band',

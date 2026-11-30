@@ -1,4 +1,8 @@
-import { calcPercentOfNum, Emoji, Events } from '@oldschoolgg/toolkit';
+import { MIN_LENGTH_FOR_PET } from '@/lib/bso/bsoConstants.js';
+import { clAdjustedDroprate } from '@/lib/bso/bsoUtil.js';
+import { globalDroprates } from '@/lib/bso/globalDroprates.js';
+
+import { calcPercentOfNum, Emoji, Events, Time } from '@oldschoolgg/toolkit';
 import { LootTable } from 'oldschooljs';
 
 import type { GemstoneFish } from '@/lib/skilling/skills/fishing/fishing.js';
@@ -90,6 +94,24 @@ export const gemstoneFishingTask: MinionTask = {
 
 		if (bonusXP > 0) {
 			str += `\n\n**Bonus XP:** ${bonusXP.toLocaleString()}`;
+		}
+
+		if (duration >= MIN_LENGTH_FOR_PET) {
+			const minutesInTrip = Math.ceil(duration / Time.Minute);
+			const petChance = clAdjustedDroprate(
+				user,
+				'Shelldon',
+				globalDroprates.shelldon.baseRate,
+				globalDroprates.shelldon.clIncrease
+			);
+			for (let i = 0; i < minutesInTrip; i++) {
+				if (rng.roll(petChance)) {
+					loot.add('Shelldon');
+					str +=
+						'\n<:shelldon:1560872720978157591> A crab steals your fish just as you catch it! After some talking, the crab, called shelldon, decides to join you on your fishing adventures. You can equip Shelldon and he will help you fish!';
+					break;
+				}
+			}
 		}
 
 		const { petDropRate } = skillingPetDropRate(user, 'fishing', juvenileGemscale.petChance!);

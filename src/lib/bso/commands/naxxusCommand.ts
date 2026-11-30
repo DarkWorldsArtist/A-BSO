@@ -1,3 +1,4 @@
+import { empyreanOutfit } from '@/lib/bso/collection-log/main.js';
 import { getGlobalBossSpeedBonus } from '@/lib/bso/commands/islandUpgrades.js';
 import { NAXXUS_HP, Naxxus } from '@/lib/bso/monsters/bosses/Naxxus.js';
 
@@ -33,16 +34,16 @@ const bisMageGear = new Gear({
 });
 
 const bisMeleeGear = new Gear({
-	head: 'Empyrean greathelm',
-	body: 'Empyrean greatplate',
-	legs: 'Empyrean greatgreaves',
-	hands: 'Empyrean greatgauntlets',
-	feet: 'Empyrean greatsabaton',
+	head: 'Gorajan warrior helmet',
+	body: 'Gorajan warrior top',
+	legs: 'Gorajan warrior legs',
+	hands: 'Gorajan warrior gloves',
+	feet: 'Gorajan warrior boots',
 	neck: "Brawler's hook necklace",
 	cape: 'TzKal cape',
 	weapon: 'Drygore rapier',
 	shield: 'Offhand spidergore rapier',
-	ring: 'Searcrown band'
+	ring: 'Ignis ring(i)'
 });
 
 const itemBoostGroups: {
@@ -197,6 +198,11 @@ export async function naxxusCommand(user: MUser, channelId: string, quantity: nu
 				break;
 			}
 		}
+	}
+
+	if (user.gear.melee.hasEquipped(empyreanOutfit, true)) {
+		effectiveTime = reduceNumByPercent(effectiveTime, 5);
+		boosts.push('5% Empyrean armor');
 	}
 
 	const { upgrades, maintenance, assignment } = readState(user);

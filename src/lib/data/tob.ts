@@ -219,8 +219,9 @@ export const TOBMaxMeleeGear = constructGearSetup({
 	hands: 'Torva gloves',
 	legs: 'Torva platelegs',
 	feet: 'Torva boots',
-	weapon: 'Axe of the high sungod',
-	ring: 'Searcrown band'
+	weapon: 'Drygore longsword',
+	shield: 'Offhand drygore longsword',
+	ring: 'Ignis ring (i)'
 });
 
 export function calculateTOBUserGearPercents(user: MUser) {

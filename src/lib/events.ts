@@ -1,3 +1,4 @@
+import { getBoxFrenzyTierConfig } from '@/lib/bso/boxFrenzy.js';
 import { boxSpawnHandler } from '@/lib/bso/boxSpawns.js';
 import { SPAWN_BOX_COOLDOWN, spawnLampResetTime } from '@/lib/bso/bsoConstants.js';
 import {
@@ -11,6 +12,7 @@ import { DAILY_ITEM_CONTRACTS_LIMIT } from '@/lib/bso/itemContracts.js';
 import { getUsersFishingContestDetails } from '@/lib/bso/minigames/fishingContest.js';
 import { getGuthixianCacheInterval, userHasDoneCurrentGuthixianCache } from '@/lib/bso/minigames/guthixianCache.js';
 import { allIronmanMbTables, allMbTables } from '@/lib/bso/openables/mysteryBoxes.js';
+import { getPatronPartyRoomConfig } from '@/lib/bso/partyRoom.js';
 
 import { bold, dateFm, EmbedBuilder, time } from '@oldschoolgg/discord';
 import type { IMessage } from '@oldschoolgg/schemas';
@@ -27,7 +29,7 @@ import { customItems } from '@/lib/customItems/util.js';
 import { roboChimpSyncData } from '@/lib/roboChimp.js';
 import { processNextQueuedTrip } from '@/lib/tripQueue.js';
 import type { ActivityTaskData } from '@/lib/types/minions.js';
-import { getESTDateKey, getNextESTMidnight, getNextESTWeekReset } from '@/lib/util/estTime.js';
+import { getESTDateKey, getESTMidnightAfterDays, getNextESTMidnight, getNextESTWeekReset } from '@/lib/util/estTime.js';
 import { makeBankImage } from '@/lib/util/makeBankImage.js';
 import { minionStatsEmbed } from '@/lib/util/minionStatsEmbed.js';
 import { refreshUserCache } from '@/lib/util/refreshCache.js';
@@ -54,7 +56,8 @@ const cooldownTimers: {
 	cd: number | ((args: CooldownFnParams) => number);
 	command: [string] | [string, string] | [string, string, string];
 	utcReset: boolean;
-	nextReset?: (lastDone: number, user?: MUser, stats?: CooldownStats) => number;
+	nextReset?: (lastDone: number, user?: MUser, stats?: CooldownStats, perkTier?: PerkTier) => number;
+	shouldShow?: (args: CooldownFnParams) => boolean;
 }[] = [
 	{
 		name: 'Tears of Guthix',
@@ -114,6 +117,36 @@ const cooldownTimers: {
 		command: ['tools', 'patron', 'doubleloot'],
 		utcReset: false,
 		nextReset: getNextDoubleLootUsageReset
+	},
+	{
+		name: 'Box Frenzy',
+		timeStamp: (user: MUser) => Number(user.user.last_box_frenzy_date ?? 0),
+		cd: 0,
+		command: ['tools', 'patron', 'box_frenzy'],
+		utcReset: false,
+		shouldShow: ({ user, perkTier }) => getBoxFrenzyTierConfig(perkTier) !== null || user.isAdmin,
+		nextReset: (lastDone, _user, _stats, perkTier) => {
+			if (lastDone <= 0) return 0;
+			const config = perkTier !== undefined ? getBoxFrenzyTierConfig(perkTier) : null;
+			const cooldownMs = config?.cooldownMs ?? Time.Day * 5;
+			const cooldownDays = Math.max(1, Math.round(cooldownMs / Time.Day));
+			return getESTMidnightAfterDays(cooldownDays, new Date(lastDone)).getTime();
+		}
+	},
+	{
+		name: 'Patron Party Room',
+		timeStamp: (user: MUser) => Number(user.user.last_party_room_date ?? 0),
+		cd: 0,
+		command: ['tools', 'patron', 'party_room'],
+		utcReset: false,
+		shouldShow: ({ user, perkTier }) => getPatronPartyRoomConfig(perkTier) !== null || user.isAdmin,
+		nextReset: (lastDone, _user, _stats, perkTier) => {
+			if (lastDone <= 0) return 0;
+			const config = perkTier !== undefined ? getPatronPartyRoomConfig(perkTier) : null;
+			const cooldownMs = config?.cooldownMs ?? Time.Day * 3;
+			const cooldownDays = Math.max(1, Math.round(cooldownMs / Time.Day));
+			return getESTMidnightAfterDays(cooldownDays, new Date(lastDone)).getTime();
+		}
 	},
 	{
 		name: 'Balthazars Big Bonanza',
@@ -274,11 +307,12 @@ const mentionCommands: MentionCommand[] = [
 			const perkTier = await user.fetchPerkTier();
 
 			let content = cooldownTimers
+				.filter(cd => (cd.shouldShow ? cd.shouldShow({ user, perkTier }) : true))
 				.map(cd => {
 					const lastDone = cd.timeStamp(user, stats);
 					const cooldown = isFunction(cd.cd) ? cd.cd({ user, perkTier }) : cd.cd;
 					const nextReset = cd.nextReset
-						? cd.nextReset(lastDone, user, stats)
+						? cd.nextReset(lastDone, user, stats, perkTier)
 						: cd.utcReset
 							? getNextUTCReset(lastDone, cooldown)
 							: lastDone + cooldown;

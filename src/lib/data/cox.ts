@@ -190,7 +190,7 @@ export const maxMeleeGear = constructGearSetup({
 	feet: 'Torva boots',
 	weapon: 'Drygore rapier',
 	shield: 'Offhand drygore rapier',
-	ring: 'Searcrown band'
+	ring: 'Ignis ring(i)'
 });
 
 export function calculateUserGearPercents(user: MUser) {

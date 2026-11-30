@@ -13,7 +13,7 @@ import { makeBankImage } from '@/lib/util/makeBankImage.js';
 
 const activeFrenzyChannels = new Set<string>();
 
-function getBoxFrenzyTierConfig(perkTier: PerkTier): {
+export function getBoxFrenzyTierConfig(perkTier: PerkTier): {
 	itemCount: number;
 	cooldownMs: number;
 	maxWinsPerUser: number;

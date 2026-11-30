@@ -194,7 +194,7 @@ export async function addXP(user: MUser, params: AddXpParams): Promise<string> {
 	}
 
 	let doubleXPBoost = false;
-	if (multiplier && !params.artificial && isDoubleXPActive(params.duration ?? 0)) {
+	if ((multiplier || params.masterCapeBoost) && !params.artificial && isDoubleXPActive(params.duration ?? 0)) {
 		params.amount *= 2;
 		doubleXPBoost = true;
 	}

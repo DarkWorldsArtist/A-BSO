@@ -1,6 +1,9 @@
+import { MIN_LENGTH_FOR_PET } from '@/lib/bso/bsoConstants.js';
+import { clAdjustedDroprate } from '@/lib/bso/bsoUtil.js';
+import { globalDroprates } from '@/lib/bso/globalDroprates.js';
 import { IslandGemTable, IslandGemTable3x, IslandGemTable5x } from '@/lib/bso/monsters/VerdantIsland.js';
 
-import { Emoji, Events } from '@oldschoolgg/toolkit';
+import { Emoji, Events, Time } from '@oldschoolgg/toolkit';
 import { Bank, itemID, LootTable } from 'oldschooljs';
 
 import type { ArchaicMiningActivityTaskOptions } from '@/lib/types/minions.js';
@@ -235,6 +238,24 @@ export const archaicMiningTask: MinionTask = {
 		}
 		if (loot.has('Primordial spine')) {
 			str += '\n**You found a Primordial spine!**';
+		}
+
+		if (duration >= MIN_LENGTH_FOR_PET) {
+			const minutesInTrip = Math.ceil(duration / Time.Minute);
+			const droprate = clAdjustedDroprate(
+				user,
+				'Doug',
+				globalDroprates.doug.baseRate,
+				globalDroprates.doug.clIncrease
+			);
+			for (let i = 0; i < minutesInTrip; i++) {
+				if (rng.roll(droprate)) {
+					loot.add('Doug');
+					str +=
+						"\n<:doug:1560872460247765094> A pink-colored mole emerges from where you're mining, and decides to join you on your adventures after seeing your groundbreaking new methods of mining.";
+					break;
+				}
+			}
 		}
 
 		const { petDropRate } = skillingPetDropRate(user, 'mining', bestOre.petChance);

@@ -195,6 +195,9 @@ export async function spawnLampIsReady(user: MUser, channelId: string): Promise<
 	return [true];
 }
 
+const activeSpawnLampUsers = new Set<string>();
+const activeSpawnBoxUsers = new Set<string>();
+
 export async function spawnLampCommand(
 	user: MUser,
 	interaction: MInteraction,
@@ -207,37 +210,47 @@ export async function spawnLampCommand(
 	if (!lampIsReady && reason) return reason;
 
 	const group = await findGroupOfUser(user.id);
-	await prisma.user.updateMany({
-		where: {
-			id: {
-				in: group
-			}
-		},
-		data: {
-			lastSpawnLamp: Date.now()
-		}
-	});
+	if (group.some(id => activeSpawnLampUsers.has(id))) {
+		return 'You already have an active lamp spawn in progress.';
+	}
+	for (const id of group) activeSpawnLampUsers.add(id);
 
-	const challenge = await generateSpawnChallenge(mode);
+	try {
+		const challenge = await generateSpawnChallenge(mode);
 
-	await interaction.replyWithResponse({
-		content: `${BSOEmoji.HugeLamp} ${userMention(user.id)} spawned a Lamp, answer within ${time(Math.floor((Date.now() + Time.Minute) / 1000), 'R')} by replying to this message.
+		await interaction.replyWithResponse({
+			content: `${BSOEmoji.HugeLamp} ${userMention(user.id)} spawned a Lamp, answer within ${time(Math.floor((Date.now() + Time.Minute) / 1000), 'R')} by replying to this message.
 
 ${bold(challenge.question)}`,
-		files: challenge.files,
-		withResponse: true
-	});
-	const messages = await globalClient.awaitMessages({
-		channelId: interaction.channelId,
-		time: Time.Minute,
-		filter: m => challenge.isMatch(m.content)
-	});
+			files: challenge.files,
+			withResponse: true
+		});
+		const messages = await globalClient.awaitMessages({
+			channelId: interaction.channelId,
+			time: Time.Minute,
+			filter: m => challenge.isMatch(m.content)
+		});
 
-	if (!messages[0]) return `Nobody got it. ${challenge.explainAnswer}`;
-	const winner = await mUserFetch(messages[0].author.id);
-	const loot = LampTable.roll();
-	await winner.addItemsToBank({ items: loot, collectionLog: false });
-	return `${winner} got it, and won **${loot}**! ${challenge.explainAnswer}`;
+		if (!messages[0]) return `Nobody got it. ${challenge.explainAnswer} Your cooldown was not consumed.`;
+
+		await prisma.user.updateMany({
+			where: {
+				id: {
+					in: group
+				}
+			},
+			data: {
+				lastSpawnLamp: Date.now()
+			}
+		});
+
+		const winner = await mUserFetch(messages[0].author.id);
+		const loot = LampTable.roll();
+		await winner.addItemsToBank({ items: loot, collectionLog: false });
+		return `${winner} got it, and won **${loot}**! ${challenge.explainAnswer}`;
+	} finally {
+		for (const id of group) activeSpawnLampUsers.delete(id);
+	}
 }
 
 export async function spawnBoxCommand(
@@ -264,30 +277,41 @@ export async function spawnBoxCommand(
 	if (isOnCooldown !== null && !user.isAdmin) {
 		return `This command is on cooldown for you for ${formatDuration(isOnCooldown)}.`;
 	}
-	await user.update({
-		last_spawn_box_date: Date.now()
-	});
-	const challenge = await generateSpawnChallenge(mode);
-	const timeToAnswer = Time.Minute;
+	if (activeSpawnBoxUsers.has(user.id)) {
+		return 'You already have an active mystery box spawn in progress.';
+	}
+	activeSpawnBoxUsers.add(user.id);
 
-	await interaction.replyWithResponse({
-		content: `${Emoji.MysteryBox} ${userMention(user.id)} spawned a Mystery Box, answer within ${time(Math.floor((Date.now() + timeToAnswer) / 1000), 'R')} by replying to this message.
+	try {
+		const challenge = await generateSpawnChallenge(mode);
+		const timeToAnswer = Time.Minute;
+
+		await interaction.replyWithResponse({
+			content: `${Emoji.MysteryBox} ${userMention(user.id)} spawned a Mystery Box, answer within ${time(Math.floor((Date.now() + timeToAnswer) / 1000), 'R')} by replying to this message.
 
 ${bold(challenge.question)}`,
-		files: challenge.files,
-		withResponse: true
-	});
-	const messages = await globalClient.awaitMessages({
-		channelId: interaction.channelId,
-		time: timeToAnswer,
-		filter: m => challenge.isMatch(m.content)
-	});
-	if (!messages[0]) return `Nobody got it. ${challenge.explainAnswer}`;
-	const winner = await mUserFetch(messages[0].author.id);
+			files: challenge.files,
+			withResponse: true
+		});
+		const messages = await globalClient.awaitMessages({
+			channelId: interaction.channelId,
+			time: timeToAnswer,
+			filter: m => challenge.isMatch(m.content)
+		});
+		if (!messages[0]) return `Nobody got it. ${challenge.explainAnswer} Your cooldown was not consumed.`;
 
-	const loot = new Bank().add(MysteryBoxes.roll());
-	await winner.addItemsToBank({ items: loot, collectionLog: false });
-	return `Congratulations, ${winner}! You received: **${loot}**. ${challenge.explainAnswer}`;
+		await user.update({
+			last_spawn_box_date: Date.now()
+		});
+
+		const winner = await mUserFetch(messages[0].author.id);
+
+		const loot = new Bank().add(MysteryBoxes.roll());
+		await winner.addItemsToBank({ items: loot, collectionLog: false });
+		return `Congratulations, ${winner}! You received: **${loot}**. ${challenge.explainAnswer}`;
+	} finally {
+		activeSpawnBoxUsers.delete(user.id);
+	}
 }
 
 export async function giveBox(user: MUser, _recipient: MahojiUserOption) {

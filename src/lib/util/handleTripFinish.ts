@@ -5,6 +5,8 @@ import { gods } from '@/lib/bso/minigames/divineDominion.js';
 import { mysteriousStepData } from '@/lib/bso/mysteryTrail.js';
 import { MysteryBoxes } from '@/lib/bso/openables/tables.js';
 import { chargePortentIfHasCharges, getAllPortentCharges, PortentID } from '@/lib/bso/skills/divination.js';
+import { requiredSkills } from '@/lib/bso/skills/dungoneering/dungData.js';
+import { calcMaxFloorUserCanDo } from '@/lib/bso/skills/dungoneering/dungDbFunctions.js';
 import { calculateZygomiteLoot } from '@/lib/bso/skills/farming/zygomites.js';
 import { InventionID, inventionBoosts, inventionItemBoost } from '@/lib/bso/skills/invention/inventions.js';
 import {
@@ -20,14 +22,14 @@ import { type ButtonBuilder, bold } from '@oldschoolgg/discord';
 import { getNextUTCReset, notEmpty, Time } from '@oldschoolgg/toolkit';
 import { MathRNG, randArrItem, randInt, roll } from 'node-rng';
 import { cryptoRng } from 'node-rng/crypto';
-import { Bank, EItem, itemID, toKMB } from 'oldschooljs';
+import { Bank, convertXPtoLVL, EItem, itemID, toKMB } from 'oldschooljs';
 
 import { activity_type_enum } from '@/prisma/main.js';
 import type { MessageBuilderClass } from '@/discord/MessageBuilder.js';
 import { ClueTiers } from '@/lib/clues/clueTiers.js';
 import { buildClueButtons } from '@/lib/clues/clueUtils.js';
 import { combatAchievementTripEffect } from '@/lib/combat_achievements/combatAchievements.js';
-import { BitField, CONSTANTS, PerkTier } from '@/lib/constants.js';
+import { BitField, CONSTANTS, MAX_LEVEL, PerkTier } from '@/lib/constants.js';
 import { handleGrowablePetGrowth } from '@/lib/growablePets.js';
 import { handlePassiveImplings } from '@/lib/implings.js';
 import { marketPriceOfBank } from '@/lib/marketPrices.js';
@@ -800,6 +802,43 @@ const tripFinishEffects: TripFinishEffect[] = [
 				return {
 					itemsToRemove: costBank
 				};
+			}
+		}
+	},
+	{
+		name: 'Dungeoneering Floor Unlock',
+		fn: async ({ user, data, messages }) => {
+			if (data.type === 'Dungeoneering') return;
+			if (!user.tripXPGained || user.tripXPGained.length === 0) return;
+			const maxFloorAfter = calcMaxFloorUserCanDo(user);
+			if (maxFloorAfter <= 1) return;
+
+			const xpGainedBySkill: Partial<Record<string, number>> = {};
+			for (const entry of user.tripXPGained) {
+				xpGainedBySkill[entry.skill] = (xpGainedBySkill[entry.skill] ?? 0) + entry.amount;
+			}
+
+			const levelsBefore: Record<string, number> = {};
+			for (const [skill, xp] of Object.entries(user.skillsAsXP)) {
+				const gained = xpGainedBySkill[skill] ?? 0;
+				levelsBefore[skill] = convertXPtoLVL(Math.max(0, Math.floor(xp - gained)), MAX_LEVEL);
+			}
+
+			const maxFloorBefore =
+				[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].find(floor =>
+					Object.entries(requiredSkills(floor)).every(([skill, req]) => (levelsBefore[skill] ?? 1) >= req)
+				) || 1;
+
+			if (maxFloorAfter > maxFloorBefore) {
+				const unlockedFloors = Array.from(
+					{ length: maxFloorAfter - maxFloorBefore },
+					(_, i) => maxFloorBefore + 1 + i
+				);
+				messages.push(
+					unlockedFloors.length === 1
+						? `🎉 You unlocked **Dungeoneering Floor ${unlockedFloors[0]}**!`
+						: `🎉 You unlocked **Dungeoneering Floors ${unlockedFloors.join(', ')}**!`
+				);
 			}
 		}
 	}

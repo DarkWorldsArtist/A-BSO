@@ -95,7 +95,7 @@ export async function refundPendingPartyRooms(): Promise<void> {
 	}
 }
 
-function getPatronPartyRoomConfig(perkTier: PerkTier): {
+export function getPatronPartyRoomConfig(perkTier: PerkTier): {
 	waves: number;
 	prizesPerWave: number;
 	cooldownMs: number;

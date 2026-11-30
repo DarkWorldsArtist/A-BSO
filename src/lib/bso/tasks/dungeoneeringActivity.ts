@@ -143,6 +143,7 @@ export const dungeoneeringTask: MinionTask = {
 				charges: Math.floor(duration / Time.Minute)
 			});
 			const hasOverchargedRing = u.hasEquippedOrInBank('Overcharged ring of kinship');
+			const maxFloorBefore = calcMaxFloorUserCanDo(u);
 			const { xp, tokens, loot, portentXP } = calculateDungeoneeringResult({
 				floor,
 				quantity,
@@ -151,7 +152,7 @@ export const dungeoneeringTask: MinionTask = {
 				hasScrollOfMystery: u.bank.has('Scroll of mystery'),
 				gorajanShardChance: calcUserGorajanShardChance(u, floor).chance,
 				duration,
-				maxFloorUserCanDo: calcMaxFloorUserCanDo(u),
+				maxFloorUserCanDo: maxFloorBefore,
 				hasDungeonPortent: portentResult.didCharge,
 				hasOverchargedRing
 			});
@@ -162,6 +163,7 @@ export const dungeoneeringTask: MinionTask = {
 				duration,
 				minimal: false
 			});
+			const maxFloorAfter = calcMaxFloorUserCanDo(u);
 
 			await u.addItemsToBank({ items: loot, collectionLog: true });
 
@@ -209,6 +211,17 @@ export const dungeoneeringTask: MinionTask = {
 				str += `${u} received: ${xpStr} and <:dungeoneeringToken:1560872995713458286> ${tokens.toLocaleString()} Dungeoneering tokens${
 					loot.length > 0 ? ` and **${loot}**.` : '.'
 				}`;
+			}
+
+			if (maxFloorAfter > maxFloorBefore) {
+				const unlockedFloors = Array.from(
+					{ length: maxFloorAfter - maxFloorBefore },
+					(_, i) => maxFloorBefore + 1 + i
+				);
+				str +=
+					unlockedFloors.length === 1
+						? `\n🎉 **${u.usernameOrMention} unlocked Dungeoneering Floor ${unlockedFloors[0]}!**`
+						: `\n🎉 **${u.usernameOrMention} unlocked Dungeoneering Floors ${unlockedFloors.join(', ')}!**`;
 			}
 
 			if (unlockedKinship) {
