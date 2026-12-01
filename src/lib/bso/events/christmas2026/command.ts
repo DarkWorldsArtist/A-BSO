@@ -826,7 +826,7 @@ export const christmasCommand = defineCommand({
 					boostList.push('Christmas-dyed weapon: +10% unique luck');
 				}
 				if (gear.hasBellOfGoodCheer) {
-					boostList.push('Bell of good cheer: 50% dry protection when <= 2 Krampus uniques in CL');
+					boostList.push('Bell of good cheer: 20% dry protection when <= 2 Krampus uniques in CL');
 				}
 				if (uState.activeOrnament === 'krampus_bane') {
 					boostList.push('Krampus-Bane ornament: +1 bonus roll and dry protection');

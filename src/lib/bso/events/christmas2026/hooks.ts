@@ -208,7 +208,7 @@ export async function handleChristmasTripFinish({
 
 	if (tueActive) {
 		for (let m = 0; m < minutes; m++) {
-			if (roll(240)) {
+			if (roll(1500)) {
 				loot.add(BSOItem.CRACKED_SLEIGH_BELL, 1);
 			}
 		}

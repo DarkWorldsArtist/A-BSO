@@ -21,6 +21,7 @@ import {
 	KRAMPUS_TIERS,
 	LEADERBOARD_CAPS,
 	LEADERBOARD_POINTS,
+	ORNAMENT_LIST,
 	SLEIGHER_ARMOUR_IDS
 } from '@/lib/bso/events/christmas2026/constants.js';
 import { CHRISTMAS_DIALOGUE, getKrampusEpithet } from '@/lib/bso/events/christmas2026/dialogue.js';
@@ -43,7 +44,7 @@ import { ButtonBuilder, ButtonStyle, dateFm, roleMention, userMention } from '@o
 import { Events, formatDuration, miniID, noOp, Time } from '@oldschoolgg/toolkit';
 import { TimerManager } from '@sapphire/timer-manager';
 import { percentChance, randInt, roll } from 'node-rng';
-import { Bank } from 'oldschooljs';
+import { Bank, itemID } from 'oldschooljs';
 
 import { Channel, globalConfig, Roles } from '@/lib/constants.js';
 import addSubTaskToActivityTask from '@/lib/util/addSubTaskToActivityTask.js';
@@ -307,7 +308,7 @@ export async function spawnKrampusLobby({
 
 async function updateLobbyMessage(lobby: ActiveKrampusLobby): Promise<void> {
 	if (lobby.started || lobby.cancelled) return;
-	const content = await buildLobbyMessageContent(lobby, false);
+	const content = await buildLobbyMessageContent(lobby, true);
 	await globalClient
 		.editMessage(lobby.channelId, lobby.messageId, {
 			content,
@@ -544,8 +545,17 @@ export async function handleKrampusBossFinish(data: NewBossOptions): Promise<voi
 	const now = Date.now();
 
 	const summaryLines: string[] = [];
+	const uniqueHighlights: string[] = [];
 	const chaseAnnouncements: string[] = [];
 	let triggerSubzeroDouble: { kills: number; isLoot: boolean } | null = null;
+	const highlightItemIds = new Set<number>([
+		...KRAMPUS_CL_UNIQUES,
+		BSOItem.AURORA_SANTA_HAT,
+		BSOItem.CADUCEUS,
+		itemID('Smokey'),
+		itemID('Christmas dye'),
+		...ORNAMENT_LIST.map(o => o.itemId)
+	]);
 
 	await withChristmasLock(async () => {
 		const state = getChristmasState();
@@ -594,16 +604,16 @@ export async function handleKrampusBossFinish(data: NewBossOptions): Promise<voi
 			for (let a = 0; a < uniqueAttempts; a++) {
 				if (roll(adjustedUniqueDenom)) {
 					loot.add(uniqueTable.roll(1));
-				} else if ((gear.hasBellOfGoodCheer || hasKrampusBane) && clCountBefore <= 2 && roll(2)) {
+				} else if ((gear.hasBellOfGoodCheer || hasKrampusBane) && clCountBefore <= 2 && roll(5)) {
 					loot.add(uniqueTable.roll(1));
 				}
 			}
 
-			if (meta.phase >= 2 && roll(40)) {
+			if (meta.phase >= 2 && roll(80)) {
 				loot.add('Christmas dye', 1);
 			}
 
-			if (meta.phase >= 3 && roll(8)) {
+			if (meta.phase >= 3 && roll(15)) {
 				loot.add(krampusOrnamentTable.roll(1));
 			}
 
@@ -662,7 +672,27 @@ export async function handleKrampusBossFinish(data: NewBossOptions): Promise<voi
 			}
 
 			await user.addItemsToBank({ items: loot, collectionLog: true });
-			summaryLines.push(`- **${user.badgedUsername}**: ${loot}`);
+
+			const uniqueLoot = new Bank();
+			const regularLoot = new Bank();
+			for (const [item, qty] of loot.items()) {
+				if (highlightItemIds.has(item.id)) {
+					uniqueLoot.add(item.id, qty);
+				} else {
+					regularLoot.add(item.id, qty);
+				}
+			}
+
+			if (uniqueLoot.length > 0) {
+				uniqueHighlights.push(`- ${userMention(uid)} received **${uniqueLoot}**!`);
+				summaryLines.push(
+					regularLoot.length > 0
+						? `- ${userMention(uid)}: **${uniqueLoot}**, ${regularLoot}`
+						: `- ${userMention(uid)}: **${uniqueLoot}**`
+				);
+			} else {
+				summaryLines.push(`- ${userMention(uid)}: ${loot}`);
+			}
 		}
 
 		state.totalServerKrampusKills += 1;
@@ -681,16 +711,32 @@ export async function handleKrampusBossFinish(data: NewBossOptions): Promise<voi
 	});
 
 	const header = CHRISTMAS_DIALOGUE.krampusDefeatedHeader(meta.bossName, data.users.length, meta.enraged);
-	const displayLines = summaryLines.slice(0, 18);
-	if (summaryLines.length > 18) {
-		displayLines.push(`...and ${summaryLines.length - 18} more minions received loot in their banks.`);
-	}
+	const uniqueBlock = uniqueHighlights.length > 0 ? `\n\n**Unique Drops:**\n${uniqueHighlights.join('\n')}` : '';
 	const chaseBlock = chaseAnnouncements.length > 0 ? `\n\n${chaseAnnouncements.join('\n')}` : '';
+	const footerBlock = `${uniqueBlock}${chaseBlock}`;
+
+	const maxSummaryChars = Math.max(400, 1920 - header.length - footerBlock.length);
+	const displayLines: string[] = [];
+	let usedChars = 0;
+	let displayedCount = 0;
+	for (const line of summaryLines) {
+		if (displayedCount >= 18 || usedChars + line.length + 1 > maxSummaryChars) break;
+		displayLines.push(line);
+		usedChars += line.length + 1;
+		displayedCount += 1;
+	}
+	if (displayedCount < summaryLines.length) {
+		const extraMentions = data.users
+			.slice(displayedCount)
+			.map(id => userMention(id))
+			.join(', ');
+		displayLines.push(`...and ${extraMentions} received loot in their banks.`);
+	}
 
 	await globalClient
 		.sendMessage(data.channelId, {
-			content: `${header}\n${displayLines.join('\n')}${chaseBlock}`.slice(0, 1950),
-			allowedMentions: { users: [] }
+			content: `${header}\n${displayLines.join('\n')}${footerBlock}`.slice(0, 1980),
+			allowedMentions: { users: data.users.slice(0, 100) }
 		})
 		.catch(noOp);
 

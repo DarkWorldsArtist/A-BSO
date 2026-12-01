@@ -104,31 +104,31 @@ export const krampusFeastTable = new LootTable()
 export const MisfitPresentTable = new LootTable()
 	.tertiary(7500, 'Smokey')
 	.tertiary(7500, 'Seer')
-	.add(BSOItem.TREE_BAUBLE, [3, 8], 5)
-	.add(krampusFeastTable, [1, 2], 4)
-	.add(BSOItem.WRAPPED_PARCEL, 1, 2)
-	.add(BSOItem.CRACKED_SLEIGH_BELL, 1, 1)
-	.add('Christmas box', 1, 3)
-	.add('Festive present', 1, 2)
-	.add('Christmas cracker', 1, 2)
-	.add('Coins', [5_000_000, 50_000_000], 5)
-	.add(discontinuedChristmasCommonsTable, 1, 10)
-	.add(discontinuedChristmasUniquesTable, 1, 3)
-	.add(discontinuedChristmasRaresTable, 1, 1);
+	.tertiary(125, discontinuedChristmasRaresTable)
+	.tertiary(75, BSOItem.CRACKED_SLEIGH_BELL)
+	.tertiary(50, 'Christmas box')
+	.tertiary(50, 'Festive present')
+	.add(BSOItem.TREE_BAUBLE, [2, 5], 12)
+	.add(krampusFeastTable, [1, 2], 12)
+	.add(BSOItem.WRAPPED_PARCEL, 1, 3)
+	.add('Christmas cracker', 1, 1)
+	.add('Coins', [2_500_000, 25_000_000], 10)
+	.add(discontinuedChristmasCommonsTable, 1, 20)
+	.add(discontinuedChristmasUniquesTable, 1, 4);
 
 export const FestiveWorkshopCrateTable = new LootTable()
-	.add(BSOItem.MISFIT_PRESENT, [2, 4], 8)
-	.add('Tradeable mystery box', [3, 6], 6)
-	.add('Untradeable mystery box', [3, 6], 6)
-	.add('Clothing Mystery Box', [2, 4], 4)
-	.add('Equippable mystery box', [2, 3], 3)
-	.add(BSOItem.CRACKED_SLEIGH_BELL, 1, 4)
-	.add(BSOItem.WRAPPED_PARCEL, [1, 2], 4)
-	.add(23_516, [1, 2], 4)
+	.tertiary(60, discontinuedChristmasRaresTable)
+	.tertiary(35, BSOItem.CRACKED_SLEIGH_BELL)
+	.add(BSOItem.MISFIT_PRESENT, [1, 3], 10)
+	.add('Tradeable mystery box', [2, 4], 8)
+	.add('Untradeable mystery box', [2, 4], 8)
+	.add('Clothing Mystery Box', [1, 3], 6)
+	.add('Equippable mystery box', [1, 2], 4)
+	.add(BSOItem.WRAPPED_PARCEL, 1, 4)
+	.add(23_516, 1, 4)
 	.add(22_320, 1, 2)
-	.add('Christmas cracker', [1, 2], 3)
-	.add(discontinuedChristmasUniquesTable, 1, 3)
-	.add(discontinuedChristmasRaresTable, 1, 1);
+	.add('Christmas cracker', 1, 2)
+	.add(discontinuedChristmasUniquesTable, 1, 4);
 
 export const christmas2026Openables: UnifiedOpenable[] = [
 	{
@@ -137,7 +137,7 @@ export const christmas2026Openables: UnifiedOpenable[] = [
 		openedItem: Items.getOrThrow(BSOItem.MISFIT_PRESENT),
 		aliases: ['misfit present', 'misfit box', 'misfit'],
 		output: async ({ quantity }) => ({
-			bank: MisfitPresentTable.roll(quantity * 3)
+			bank: MisfitPresentTable.roll(quantity * 2)
 		}),
 		allItems: MisfitPresentTable.allItems,
 		excludeFromOpenAll: true
@@ -148,7 +148,7 @@ export const christmas2026Openables: UnifiedOpenable[] = [
 		openedItem: Items.getOrThrow(BSOItem.FESTIVE_WORKSHOP_CRATE),
 		aliases: ['festive workshop crate', 'workshop crate'],
 		output: async ({ quantity }) => ({
-			bank: FestiveWorkshopCrateTable.roll(quantity * 2)
+			bank: FestiveWorkshopCrateTable.roll(quantity)
 		}),
 		allItems: FestiveWorkshopCrateTable.allItems,
 		excludeFromOpenAll: true
@@ -204,25 +204,26 @@ const giftJackpotHatsTable = new LootTable()
 	.add('Partyhat & specs', 1, 1);
 
 const giftGuaranteedFestiveSlot = new LootTable()
-	.add(BSOItem.MISFIT_PRESENT, [2, 5], 45)
-	.add(962, [2, 4], 22)
-	.add(BSOItem.FESTIVE_WORKSHOP_CRATE, [2, 3], 15)
-	.add(BSOItem.CRACKED_SLEIGH_BELL, 1, 10)
-	.add(giftJackpotHatsTable, 1, 8);
+	.add(BSOItem.MISFIT_PRESENT, [1, 3], 55)
+	.add(BSOItem.TREE_BAUBLE, [5, 12], 22)
+	.add(BSOItem.FESTIVE_WORKSHOP_CRATE, 1, 14)
+	.add(962, 1, 6)
+	.add(BSOItem.CRACKED_SLEIGH_BELL, 1, 2)
+	.add(giftJackpotHatsTable, 1, 1);
 
 const giftCommonCalendarPool = new LootTable()
-	.add('Tradeable mystery box', [4, 8], 5)
-	.add('Untradeable mystery box', [4, 8], 5)
-	.add('Clothing Mystery Box', [3, 6], 4)
-	.add('Reward casket (medium)', [3, 5], 4)
-	.add('Reward casket (hard)', [2, 4], 4)
+	.add('Tradeable mystery box', [3, 6], 5)
+	.add('Untradeable mystery box', [3, 6], 5)
+	.add('Clothing Mystery Box', [2, 5], 4)
+	.add('Reward casket (medium)', [2, 4], 4)
+	.add('Reward casket (hard)', [2, 3], 4)
 	.add(21_642, [1, 2], 3)
-	.add(23_516, [1, 2], 3)
+	.add(23_516, 1, 3)
 	.add('Brimstone key', [2, 4], 4)
 	.add('Crystal key', [3, 5], 4)
 	.add("Larran's key", [2, 4], 3)
 	.add('Dragon impling jar', [2, 4], 3)
-	.add(BSOItem.DAEMONHEIM_RESOURCE_CACHE, [2, 3], 3)
+	.add(BSOItem.DAEMONHEIM_RESOURCE_CACHE, [1, 3], 3)
 	.add(BSOItem.SIMPLE_KIBBLE, [8, 15], 3)
 	.add(BSOItem.DELICIOUS_KIBBLE, [6, 12], 3)
 	.add(BSOItem.RUNITE_STONE_SPIRIT, [10, 20], 3)
@@ -232,42 +233,41 @@ const giftCommonCalendarPool = new LootTable()
 	.add('Superior dragon bones', [10, 18], 3)
 	.add(5073, [3, 6], 3)
 	.add(22_993, [2, 4], 3)
-	.add(BSOItem.TREE_BAUBLE, [10, 20], 4);
+	.add(BSOItem.TREE_BAUBLE, [8, 16], 4);
 
 const giftUncommonCalendarPool = new LootTable()
-	.add('Equippable mystery box', [3, 6], 5)
-	.add('Reward casket (elite)', [2, 4], 5)
-	.add(22_320, [1, 2], 4)
-	.add('Lucky impling jar', [2, 3], 4)
-	.add(BSOItem.MYSTERY_IMPLING_JAR, [2, 3], 4)
+	.add('Equippable mystery box', [2, 4], 5)
+	.add('Reward casket (elite)', [2, 3], 5)
+	.add(22_320, 1, 4)
+	.add('Lucky impling jar', [1, 2], 4)
+	.add(BSOItem.MYSTERY_IMPLING_JAR, [1, 2], 4)
 	.add(BSOItem.GUTHIXIAN_CACHE_BOOST, [1, 2], 3)
 	.add(BSOItem.ATHELAS_SEED, [2, 4], 3)
-	.add('Christmas box', [2, 3], 4)
-	.add('Festive present', [2, 3], 4)
-	.add(BSOItem.MISFIT_PRESENT, [2, 4], 5)
-	.add(962, [1, 3], 4)
-	.add('Christmas dye', 1, 2);
+	.add('Christmas box', 1, 1)
+	.add('Festive present', 1, 1)
+	.add(BSOItem.MISFIT_PRESENT, [1, 2], 5)
+	.add(962, 1, 2);
 
 const giftRarePool = new LootTable()
-	.add(giftClassicHatsTable, 1, 6)
-	.add('Reward casket (master)', [2, 4], 5)
-	.add('Pet Mystery Box', [1, 3], 4);
+	.add(giftClassicHatsTable, 1, 2)
+	.add('Reward casket (master)', [2, 3], 5)
+	.add('Pet Mystery Box', [1, 2], 4);
 
 const giftJackpotPool = new LootTable()
-	.add(giftJackpotHatsTable, 1, 6)
-	.add(BSOItem.REWARD_CASKET_GRANDMASTER, [2, 4], 3)
-	.add('Holiday Mystery Box', [1, 3], 3);
+	.add(giftJackpotHatsTable, 1, 2)
+	.add(BSOItem.REWARD_CASKET_GRANDMASTER, [1, 3], 4)
+	.add('Holiday Mystery Box', [1, 2], 4);
 
 const giftExpandedRollTable = new LootTable()
-	.add(giftCommonCalendarPool, 1, 45)
-	.add(giftUncommonCalendarPool, 1, 32)
-	.add(giftRarePool, 1, 16)
-	.add(giftJackpotPool, 1, 7);
+	.add(giftCommonCalendarPool, 1, 58)
+	.add(giftUncommonCalendarPool, 1, 30)
+	.add(giftRarePool, 1, 10)
+	.add(giftJackpotPool, 1, 2);
 
 export function rollChristmasGiftLoot(): Bank {
 	const bank = new Bank();
 	bank.add(giftGuaranteedFestiveSlot.roll(1));
-	bank.add(giftExpandedRollTable.roll(3));
+	bank.add(giftExpandedRollTable.roll(2));
 	return bank;
 }
 

@@ -11,7 +11,7 @@ export const CHRISTMAS_EVENT_MONTH = 12;
 export const KRAMPUS_BOSS_ID = 2026_12;
 export const KRAMPUS_JOIN_WINDOW_MS = Time.Minute * 10;
 export const KRAMPUS_FIGHT_DURATION_MS = Time.Minute * 5;
-export const KRAMPUS_OVERLAP_GUARD_MS = Time.Minute * 20;
+export const KRAMPUS_OVERLAP_GUARD_MS = Time.Minute * 45;
 export const KRAMPUS_MAX_PARTY_SIZE = 250;
 export const KRAMPUS_HEALING_NEEDED = 60;
 export const KRAMPUS_SLEIGHER_FULL_SET_HEALING = 40;
@@ -75,10 +75,10 @@ export const KRAMPUS_TIERS: Record<ChristmasPhase, KrampusTierInfo> = {
 		enragedChance: 0,
 		spawnIntervalMs: KRAMPUS_SPAWN_INTERVAL_NORMAL_MS,
 		guaranteedMisfitPresents: 1,
-		caduceusRate: 250,
-		auroraHatRate: 120,
-		smokeyRate: 900,
-		uniqueRate: 5
+		caduceusRate: 350,
+		auroraHatRate: 250,
+		smokeyRate: 1000,
+		uniqueRate: 10
 	},
 	2: {
 		phase: 2,
@@ -87,10 +87,10 @@ export const KRAMPUS_TIERS: Record<ChristmasPhase, KrampusTierInfo> = {
 		enragedChance: 0,
 		spawnIntervalMs: KRAMPUS_SPAWN_INTERVAL_NORMAL_MS,
 		guaranteedMisfitPresents: 1,
-		caduceusRate: 250,
-		auroraHatRate: 120,
-		smokeyRate: 900,
-		uniqueRate: 5
+		caduceusRate: 350,
+		auroraHatRate: 250,
+		smokeyRate: 1000,
+		uniqueRate: 10
 	},
 	3: {
 		phase: 3,
@@ -99,10 +99,10 @@ export const KRAMPUS_TIERS: Record<ChristmasPhase, KrampusTierInfo> = {
 		enragedChance: 15,
 		spawnIntervalMs: KRAMPUS_SPAWN_INTERVAL_NORMAL_MS,
 		guaranteedMisfitPresents: 1,
-		caduceusRate: 250,
-		auroraHatRate: 120,
-		smokeyRate: 900,
-		uniqueRate: 5
+		caduceusRate: 350,
+		auroraHatRate: 250,
+		smokeyRate: 1000,
+		uniqueRate: 10
 	},
 	4: {
 		phase: 4,
@@ -111,10 +111,10 @@ export const KRAMPUS_TIERS: Record<ChristmasPhase, KrampusTierInfo> = {
 		enragedChance: 20,
 		spawnIntervalMs: KRAMPUS_SPAWN_INTERVAL_SUBZERO_MS,
 		guaranteedMisfitPresents: 2,
-		caduceusRate: 140,
-		auroraHatRate: 70,
-		smokeyRate: 500,
-		uniqueRate: 4
+		caduceusRate: 200,
+		auroraHatRate: 150,
+		smokeyRate: 600,
+		uniqueRate: 7
 	}
 };
 
