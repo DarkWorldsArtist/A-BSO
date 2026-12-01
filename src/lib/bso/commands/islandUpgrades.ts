@@ -1,3 +1,4 @@
+import { PerkTier } from '@oldschoolgg/toolkit';
 import { Bank } from 'oldschooljs';
 
 export type UpgradeCategory =
@@ -57,6 +58,13 @@ export const ASSIGNMENT_TRIP_ITEM: Record<AssignableCategory, string> = {
 };
 
 export const PASSIVE_ACCUM_CAP_MS = 24 * 60 * 60 * 1000;
+
+export function getPassiveAccumCapMs(perkTier: PerkTier = 0): number {
+	if (perkTier >= PerkTier.Four) return PASSIVE_ACCUM_CAP_MS + 24 * 60 * 60 * 1000;
+	if (perkTier === PerkTier.Three) return PASSIVE_ACCUM_CAP_MS + 16 * 60 * 60 * 1000;
+	if (perkTier === PerkTier.Two) return PASSIVE_ACCUM_CAP_MS + 8 * 60 * 60 * 1000;
+	return PASSIVE_ACCUM_CAP_MS;
+}
 
 export const TIER_LEVEL_CEILING: Record<number, number> = {
 	1: 40,
@@ -277,13 +285,14 @@ export function calculateAccumulatedYields(
 	lastCollectedAt: number,
 	now: number = Date.now(),
 	rateMultiplier: number = 1.0,
-	userId: string = ''
+	userId: string = '',
+	capMs: number = PASSIVE_ACCUM_CAP_MS
 ): { item: string; quantity: number }[] {
 	if (tier === 0) return [];
 	const entries = getAccumulationEntries(category, tier, skillLevel);
 	if (entries.length === 0) return [];
 
-	const elapsedMs = Math.min(now - lastCollectedAt, PASSIVE_ACCUM_CAP_MS);
+	const elapsedMs = Math.min(now - lastCollectedAt, capMs);
 	const startTick = Math.floor(lastCollectedAt / PASSIVE_TICK_MS);
 	const endTick = Math.floor((lastCollectedAt + elapsedMs) / PASSIVE_TICK_MS);
 

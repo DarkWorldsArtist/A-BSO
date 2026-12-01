@@ -170,15 +170,15 @@ async function startCommand(
 	let bestKinshipBoost = 0;
 	for (const u of users) {
 		let b = 0;
-		if (u.owns('Overcharged ring of kinship')) {
+		if (u.hasEquippedOrInBank('Overcharged ring of kinship')) {
 			b = 10;
-		} else if (u.owns('Ring of kinship (tier 4)')) {
+		} else if (u.hasEquippedOrInBank('Ring of kinship (tier 4)')) {
 			b = 8;
-		} else if (u.owns('Ring of kinship (tier 3)')) {
+		} else if (u.hasEquippedOrInBank('Ring of kinship (tier 3)')) {
 			b = 7;
-		} else if (u.owns('Ring of kinship (tier 2)')) {
+		} else if (u.hasEquippedOrInBank('Ring of kinship (tier 2)')) {
 			b = 6;
-		} else if (u.owns('Ring of kinship (tier 1)')) {
+		} else if (u.hasEquippedOrInBank('Ring of kinship (tier 1)')) {
 			b = 5;
 		}
 		if (b > bestKinshipBoost) bestKinshipBoost = b;

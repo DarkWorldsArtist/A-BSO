@@ -15,6 +15,7 @@ import {
 	getActiveAssignment,
 	getLogisticsMaintenanceDiscount,
 	getNextUpgradeForCategory,
+	getPassiveAccumCapMs,
 	getRemainingCost,
 	getTier,
 	getUpgradeCost,
@@ -217,6 +218,8 @@ export async function viewLifetimeCollectedCamps(user: MUser): Promise<SendableM
 
 export async function collectAllIslandCamps(user: MUser): Promise<SendableMessage> {
 	const now = Date.now();
+	const perkTier = await user.fetchPerkTier();
+	const accumCapMs = getPassiveAccumCapMs(perkTier);
 	const {
 		upgrades: currentUpgrades,
 		contributions: currentContributions,
@@ -241,7 +244,7 @@ export async function collectAllIslandCamps(user: MUser): Promise<SendableMessag
 		const skillLevel = user.skillLevel(category);
 		const lastAt = currentLastCollected[category];
 		const mult = accumulationMultiplier(category, activeAssignment);
-		const yields = calculateAccumulatedYields(category, tier, skillLevel, lastAt, now, mult, user.id);
+		const yields = calculateAccumulatedYields(category, tier, skillLevel, lastAt, now, mult, user.id, accumCapMs);
 		if (yields.length === 0) continue;
 
 		const isAssigned = (activeAssignment as string) === category;
@@ -293,7 +296,7 @@ export async function collectAllIslandCamps(user: MUser): Promise<SendableMessag
 
 	const timeLines = collectedCategories
 		.map(c => {
-			const timeAccumulated = Math.min(now - currentLastCollected[c], PASSIVE_ACCUM_CAP_MS);
+			const timeAccumulated = Math.min(now - currentLastCollected[c], accumCapMs);
 			return `• **${upgradeCategoryMeta[c].label}:** ${formatDuration(timeAccumulated)}`;
 		})
 		.join('\n');
@@ -344,19 +347,29 @@ function accumulationStatusLine(
 	maintained: boolean,
 	activeAssignment: AssignableCategory | null,
 	now: number,
-	userId: string
+	userId: string,
+	capMs: number = PASSIVE_ACCUM_CAP_MS
 ): string {
 	if (!maintained || tier === 0) return '';
 	const mult = accumulationMultiplier(category, activeAssignment);
-	const yields = calculateAccumulatedYields(category, tier, skillLevel, lastCollected[category], now, mult, userId);
-	const capHours = PASSIVE_ACCUM_CAP_MS / (1000 * 60 * 60);
+	const yields = calculateAccumulatedYields(
+		category,
+		tier,
+		skillLevel,
+		lastCollected[category],
+		now,
+		mult,
+		userId,
+		capMs
+	);
+	const capHours = capMs / (1000 * 60 * 60);
 
 	if (yields.length === 0) {
 		return `**Yield:** Nothing accumulated yet - check back soon`;
 	}
 
 	const timeSince = now - lastCollected[category];
-	const atCap = timeSince >= PASSIVE_ACCUM_CAP_MS;
+	const atCap = timeSince >= capMs;
 	const capNote = atCap ? ` *(cap reached - ${capHours}h max)*` : '';
 
 	return `**Ready to collect:** ${formatYields(yields)}${capNote}\n> Use \`/island gather collect type:${CATEGORY_TO_CHOICE[category]}\``;
@@ -578,6 +591,8 @@ export const islandUpgradeCommand = defineCommand({
 		const now = Date.now();
 		const activeAssignment = getActiveAssignment(storedAssignment, currentMaintenance, now);
 		const logisticsDiscount = getLogisticsMaintenanceDiscount(currentUpgrades, currentMaintenance);
+		const perkTier = await user.fetchPerkTier();
+		const accumCapMs = getPassiveAccumCapMs(perkTier);
 
 		const skillLevels: Record<SkillCategory, number> = {
 			fishing: user.skillLevel('fishing'),
@@ -655,7 +670,8 @@ export const islandUpgradeCommand = defineCommand({
 						maintained,
 						activeAssignment,
 						now,
-						user.id
+						user.id,
+						accumCapMs
 					);
 					if (accumLine) str += `\n${accumLine}`;
 				} else {
@@ -692,7 +708,16 @@ export const islandUpgradeCommand = defineCommand({
 				const ceiling = TIER_LEVEL_CEILING[tier] ?? 40;
 				const lastAt = currentLastCollected[category];
 				const mult = accumulationMultiplier(category, activeAssignment);
-				const yields = calculateAccumulatedYields(category, tier, skillLevel, lastAt, now, mult, user.id);
+				const yields = calculateAccumulatedYields(
+					category,
+					tier,
+					skillLevel,
+					lastAt,
+					now,
+					mult,
+					user.id,
+					accumCapMs
+				);
 
 				const entries = getAccumulationEntries(category, tier, skillLevel);
 				if (entries.length === 0) {
@@ -731,7 +756,8 @@ export const islandUpgradeCommand = defineCommand({
 
 				const collectBank = new Bank();
 				for (const y of yields) collectBank.add(y.item, y.quantity);
-				const atCap = now - lastAt >= PASSIVE_ACCUM_CAP_MS;
+				const atCap = now - lastAt >= accumCapMs;
+				const capHours = accumCapMs / (1000 * 60 * 60);
 
 				const image = await makeBankImage({
 					bank: collectBank,
@@ -759,7 +785,7 @@ export const islandUpgradeCommand = defineCommand({
 					? `\nWorkers assigned - +${Math.round((ASSIGNMENT_BOOST - 1) * 100)}% yield applied. Used ${ASSIGNMENT_TRIP_COSTS[category as AssignableCategory]}x ${ASSIGNMENT_TRIP_ITEM[category as AssignableCategory]}.`
 					: '';
 
-				const timeAccumulated = Math.min(now - lastAt, PASSIVE_ACCUM_CAP_MS);
+				const timeAccumulated = Math.min(now - lastAt, accumCapMs);
 
 				return {
 					content:
@@ -768,7 +794,9 @@ export const islandUpgradeCommand = defineCommand({
 						`**${formatYields(yields)}** added to your bank.\n` +
 						`**Your ${category} level:** ${skillLevel} → materials up to level **${ceiling}**` +
 						workerNote +
-						(atCap ? `\n\n> Accumulation was capped at 24h - collect more regularly to avoid waste.` : ''),
+						(atCap
+							? `\n\n> Accumulation was capped at ${capHours}h - collect more regularly to avoid waste.`
+							: ''),
 					files: [image]
 				};
 			}
@@ -797,7 +825,8 @@ export const islandUpgradeCommand = defineCommand({
 					currentLastCollected[category],
 					now,
 					mult,
-					user.id
+					user.id,
+					accumCapMs
 				);
 
 				let str = `### ${meta.label} - This Week's Demand\n\n`;
@@ -891,7 +920,8 @@ export const islandUpgradeCommand = defineCommand({
 							maintained,
 							activeAssignment,
 							now,
-							user.id
+							user.id,
+							accumCapMs
 						);
 						if (accumLine) str += `\n${accumLine}`;
 					}
