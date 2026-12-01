@@ -2,10 +2,12 @@ import { BSOItem } from '@/lib/bso/BSOItem.js';
 import {
 	CHRISTMAS_2026_ENABLED,
 	isAfterChristmas2026End,
-	KRAMPUS_TIERS
+	KRAMPUS_TIERS,
+	MIN_CHRISTMAS_TRIP_DURATION_MS
 } from '@/lib/bso/events/christmas2026/constants.js';
 import { hasActiveKrampusEvent, spawnKrampusLobby } from '@/lib/bso/events/christmas2026/krampus.js';
 import {
+	type ChristmasEventState,
 	getActiveOrnamentForUser,
 	getChristmasState,
 	getEffectivePhase,
@@ -143,6 +145,101 @@ const DG_OR_ISLAND_TYPES = new Set<string>([
 	'ConstructionContracts'
 ]);
 
+function rollPerMinuteLinear(exactMinutes: number, denom: number, onHit: () => void): void {
+	const whole = Math.floor(exactMinutes);
+	for (let m = 0; m < whole; m++) {
+		if (roll(denom)) onHit();
+	}
+	const frac = exactMinutes - whole;
+	if (frac > 0 && percentChance((frac / denom) * 100)) {
+		onHit();
+	}
+}
+
+function rollChristmasTripLootForUser({
+	userId,
+	activityType,
+	duration,
+	state,
+	rateScale = 1
+}: {
+	userId: string;
+	activityType: string;
+	duration: number;
+	state: ChristmasEventState;
+	rateScale?: number;
+}): Bank {
+	const exactMinutes = (duration / Time.Minute) * rateScale;
+	const loot = new Bank();
+
+	const hasTier1 = state.treeUnlockedTiers.includes(1);
+	const hasTier3 = state.treeUnlockedTiers.includes(3);
+	const dropBoost = hasTier1 ? 1.1 : 1.0;
+
+	const isSkilling = SKILLING_TYPES.has(activityType);
+	const isPvM = PVM_TYPES.has(activityType);
+	const isClueOrMinigame = CLUE_OR_MINIGAME_TYPES.has(activityType);
+	const isDgOrIsland = DG_OR_ISLAND_TYPES.has(activityType) || activityType === 'Tame';
+
+	const monActive = isSkilling && isModifierActive(state, 'mon');
+	const tueActive = isPvM && isModifierActive(state, 'tue');
+	const thuActive = isClueOrMinigame && isModifierActive(state, 'thu');
+	const friActive = isDgOrIsland && isModifierActive(state, 'fri');
+	const sunActive = isModifierActive(state, 'sun');
+
+	const baubleMult = (monActive ? 1.75 : 1) * (friActive ? 1.5 : 1) * (sunActive ? 1.25 : 1) * dropBoost;
+	const expectedBaubles = (exactMinutes / 15) * baubleMult;
+	let baubles = Math.floor(expectedBaubles);
+	if (percentChance((expectedBaubles - baubles) * 100)) baubles += 1;
+	if (hasTier3 && exactMinutes >= 20 && percentChance(Math.min(75, exactMinutes * 1.25))) baubles += 1;
+	if (baubles > 0) {
+		loot.add(BSOItem.TREE_BAUBLE, baubles);
+	}
+
+	const feastChanceDenom = Math.max(10, Math.round(35 / ((monActive ? 1.5 : 1) * dropBoost)));
+	rollPerMinuteLinear(exactMinutes, feastChanceDenom, () => {
+		loot.add(krampusFeastTable.roll(1));
+	});
+
+	const misfitDenom = Math.max(40, Math.round(120 / ((tueActive ? 1.4 : 1) * (friActive ? 1.3 : 1) * dropBoost)));
+	rollPerMinuteLinear(exactMinutes, misfitDenom, () => {
+		loot.add(BSOItem.MISFIT_PRESENT, 1);
+	});
+
+	const parcelDenom = Math.max(60, Math.round(180 / dropBoost));
+	rollPerMinuteLinear(exactMinutes, parcelDenom, () => {
+		loot.add(BSOItem.WRAPPED_PARCEL, 1);
+	});
+
+	if (tueActive) {
+		rollPerMinuteLinear(exactMinutes, 1500, () => {
+			loot.add(BSOItem.CRACKED_SLEIGH_BELL, 1);
+		});
+	}
+
+	if (thuActive && percentChance(Math.min(40, exactMinutes * 0.8))) {
+		loot.add(BSOItem.TREE_BAUBLE, 1);
+		if (percentChance(15)) {
+			loot.add(BSOItem.MISFIT_PRESENT, 1);
+		}
+	}
+
+	const activeOrnament = getActiveOrnamentForUser(userId);
+	const ornamentProcChance = Math.min(20, exactMinutes * 0.4);
+	if (activeOrnament === 'smokey' && percentChance(ornamentProcChance)) {
+		loot.add(smokeyBonusBoxTable.roll(1));
+	}
+	if (
+		activeOrnament === 'scrooge' &&
+		(isPvM || activityType === 'ClueCompletion') &&
+		percentChance(ornamentProcChance)
+	) {
+		loot.add(scroogeBonusPvMLootTable.roll(1));
+	}
+
+	return loot;
+}
+
 export async function handleChristmasTripFinish({
 	data,
 	user,
@@ -154,92 +251,78 @@ export async function handleChristmasTripFinish({
 }) {
 	if (!CHRISTMAS_2026_ENABLED) return;
 	if (data.type === 'BossEvent') return;
+	if (data.duration < MIN_CHRISTMAS_TRIP_DURATION_MS) return;
 
 	const state = getChristmasState();
 	if (!isChristmasActive(state)) return;
 
-	const minutes = Math.max(1, Math.floor(data.duration / Time.Minute));
-	const loot = new Bank();
+	const leaderLoot = rollChristmasTripLootForUser({
+		userId: user.id,
+		activityType: data.type,
+		duration: data.duration,
+		state
+	});
 
-	const hasTier1 = state.treeUnlockedTiers.includes(1);
-	const hasTier3 = state.treeUnlockedTiers.includes(3);
-	const dropBoost = hasTier1 ? 1.1 : 1.0;
+	const groupUserIds =
+		'users' in data && Array.isArray(data.users) && data.users.length > 1
+			? Array.from(new Set(data.users.filter(id => id !== user.id)))
+			: [];
 
-	const isSkilling = SKILLING_TYPES.has(data.type);
-	const isPvM = PVM_TYPES.has(data.type);
-	const isClueOrMinigame = CLUE_OR_MINIGAME_TYPES.has(data.type);
-	const isDgOrIsland = DG_OR_ISLAND_TYPES.has(data.type);
-
-	const monActive = isSkilling && isModifierActive(state, 'mon');
-	const tueActive = isPvM && isModifierActive(state, 'tue');
-	const thuActive = isClueOrMinigame && isModifierActive(state, 'thu');
-	const friActive = isDgOrIsland && isModifierActive(state, 'fri');
-	const sunActive = isModifierActive(state, 'sun');
-
-	const baubleMult = (monActive ? 1.75 : 1) * (friActive ? 1.5 : 1) * (sunActive ? 1.25 : 1) * dropBoost;
-	const expectedBaubles = (minutes / 15) * baubleMult;
-	let baubles = Math.floor(expectedBaubles);
-	if (percentChance((expectedBaubles - baubles) * 100)) baubles += 1;
-	if (hasTier3 && minutes >= 20 && percentChance(50)) baubles += 1;
-	if (baubles > 0) {
-		loot.add(BSOItem.TREE_BAUBLE, baubles);
+	if (groupUserIds.length === 0) {
+		if (leaderLoot.length === 0) return;
+		messages.push(`Christmas 2026: ${leaderLoot}`);
+		return {
+			itemsToAddWithCL: leaderLoot
+		};
 	}
 
-	const feastChanceDenom = Math.max(10, Math.round(35 / ((monActive ? 1.5 : 1) * dropBoost)));
-	for (let m = 0; m < minutes; m++) {
-		if (roll(feastChanceDenom)) {
-			loot.add(krampusFeastTable.roll(1));
+	const summaryParts: string[] = [];
+	if (leaderLoot.length > 0) {
+		summaryParts.push(`${user.badgedUsername}: ${leaderLoot}`);
+	}
+
+	for (const memberId of groupUserIds) {
+		const memberLoot = rollChristmasTripLootForUser({
+			userId: memberId,
+			activityType: data.type,
+			duration: data.duration,
+			state
+		});
+		if (memberLoot.length === 0) continue;
+		const member = await mUserFetch(memberId);
+		await member.addItemsToBank({ items: memberLoot, collectionLog: true });
+		if (summaryParts.length < 6) {
+			summaryParts.push(`${member.badgedUsername}: ${memberLoot}`);
 		}
 	}
 
-	const misfitDenom = Math.max(40, Math.round(120 / ((tueActive ? 1.4 : 1) * (friActive ? 1.3 : 1) * dropBoost)));
-	for (let m = 0; m < minutes; m++) {
-		if (roll(misfitDenom)) {
-			loot.add(BSOItem.MISFIT_PRESENT, 1);
-		}
+	if (summaryParts.length > 0) {
+		const extraNote = groupUserIds.length + 1 > 6 ? ' (other party members received drops in their banks)' : '';
+		messages.push(`Christmas 2026: ${summaryParts.join(' | ')}${extraNote}`);
 	}
 
-	const parcelDenom = Math.max(60, Math.round(180 / dropBoost));
-	for (let m = 0; m < minutes; m++) {
-		if (roll(parcelDenom)) {
-			loot.add(BSOItem.WRAPPED_PARCEL, 1);
-		}
-	}
-
-	if (tueActive) {
-		for (let m = 0; m < minutes; m++) {
-			if (roll(1500)) {
-				loot.add(BSOItem.CRACKED_SLEIGH_BELL, 1);
-			}
-		}
-	}
-
-	if (thuActive && percentChance(Math.min(35, minutes))) {
-		loot.add(BSOItem.TREE_BAUBLE, 1);
-		if (percentChance(15)) {
-			loot.add(BSOItem.MISFIT_PRESENT, 1);
-		}
-	}
-
-	const activeOrnament = getActiveOrnamentForUser(user.id);
-	const ornamentProcChance = Math.min(15, Math.max(1, Math.round(minutes * 0.5)));
-	if (activeOrnament === 'smokey' && percentChance(ornamentProcChance)) {
-		loot.add(smokeyBonusBoxTable.roll(1));
-	}
-	if (
-		activeOrnament === 'scrooge' &&
-		(isPvM || data.type === 'ClueCompletion') &&
-		percentChance(ornamentProcChance)
-	) {
-		loot.add(scroogeBonusPvMLootTable.roll(1));
-	}
-
-	if (loot.length === 0) return;
-
-	messages.push(`Christmas 2026: ${loot}`);
+	if (leaderLoot.length === 0) return;
 	return {
-		itemsToAddWithCL: loot
+		itemsToAddWithCL: leaderLoot
 	};
+}
+
+export function handleChristmasTameFinish({ user, duration }: { user: MUser; duration: number }): Bank | null {
+	if (!CHRISTMAS_2026_ENABLED) return null;
+	if (duration < MIN_CHRISTMAS_TRIP_DURATION_MS) return null;
+
+	const state = getChristmasState();
+	if (!isChristmasActive(state)) return null;
+
+	const loot = rollChristmasTripLootForUser({
+		userId: user.id,
+		activityType: 'Tame',
+		duration,
+		state,
+		rateScale: 0.5
+	});
+
+	return loot.length > 0 ? loot : null;
 }
 
 export async function christmasEventTicker(): Promise<void> {

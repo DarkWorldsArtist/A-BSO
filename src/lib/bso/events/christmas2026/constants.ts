@@ -24,6 +24,7 @@ export const DAILY_TREE_TICKET_CAP = 2;
 export const DAILY_KRAMPUS_TICKET_CAP = 3;
 export const DAILY_KRAMPUS_SCORED_KILL_CAP = 6;
 export const ADVENT_CATCHUP_BAUBLE_COST = 25;
+export const MIN_CHRISTMAS_TRIP_DURATION_MS = Time.Minute * 5;
 
 export const LEADERBOARD_CAPS = {
 	advent: 500,
@@ -223,7 +224,7 @@ export const DEFAULT_TREE_TIERS: TreeTierDef[] = [
 	{
 		tier: 2,
 		name: 'Tinsel and Garlands',
-		defaultThreshold: 3_000,
+		defaultThreshold: 5_000,
 		doubleXpHours: 0,
 		doubleLootHours: 2,
 		perkSummary: '+20% bonus crate chance in Santa Workshop and 2h Double Loot'
@@ -231,7 +232,7 @@ export const DEFAULT_TREE_TIERS: TreeTierDef[] = [
 	{
 		tier: 3,
 		name: 'Festive Glow',
-		defaultThreshold: 6_000,
+		defaultThreshold: 12_000,
 		doubleXpHours: 3,
 		doubleLootHours: 0,
 		perkSummary: 'Extra winter trip baubles and 3h Double XP'
@@ -239,7 +240,7 @@ export const DEFAULT_TREE_TIERS: TreeTierDef[] = [
 	{
 		tier: 4,
 		name: 'Blizzard Beacon',
-		defaultThreshold: 9_500,
+		defaultThreshold: 22_000,
 		doubleXpHours: 0,
 		doubleLootHours: 3,
 		perkSummary: '+10% Enraged Krampus spawn chance and 3h Double Loot'
@@ -247,7 +248,7 @@ export const DEFAULT_TREE_TIERS: TreeTierDef[] = [
 	{
 		tier: 5,
 		name: 'Star on Top',
-		defaultThreshold: 13_500,
+		defaultThreshold: 35_000,
 		doubleXpHours: 6,
 		doubleLootHours: 6,
 		perkSummary: '6h Double Loot, 6h Double XP, Christmas Party Room and bonus Lottery pool'

@@ -1,6 +1,7 @@
 import { ShrimplingImpling } from '@/lib/bso/customImplings.js';
 import { chanceOfDOAUnique, pickUniqueToGiveUser } from '@/lib/bso/depthsOfAtlantis.js';
 import { DOANonUniqueTable } from '@/lib/bso/doa/doaLootTable.js';
+import { handleChristmasTameFinish } from '@/lib/bso/events/christmas2026/hooks.js';
 import { globalDroprates } from '@/lib/bso/globalDroprates.js';
 import { applyClueCodexToLoot } from '@/lib/bso/skills/invention/effects/clueCodexEffect.js';
 import type { MTame } from '@/lib/bso/structures/MTame.js';
@@ -64,6 +65,12 @@ export async function handleFinish({
 		}
 	});
 	const { itemsAdded } = await user.addItemsToBank({ items: lootToAdd, collectionLog: false });
+
+	const xmasLoot = handleChristmasTameFinish({ user, duration: activity.duration });
+	if (xmasLoot) {
+		await user.addItemsToBank({ items: xmasLoot, collectionLog: true });
+		results.push(`Christmas 2026: ${xmasLoot}`);
+	}
 
 	const addRes = await tame.addDuration(activity.duration);
 	if (addRes) results.push(addRes);
