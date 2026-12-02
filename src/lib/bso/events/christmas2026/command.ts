@@ -9,13 +9,16 @@ import {
 import {
 	BAUBLES_PER_RAFFLE_TICKET,
 	CHRISTMAS_2026_ENABLED,
+	CHRISTMAS_RECYCLE_ITEMS,
 	type ChristmasPhase,
+	type ChristmasRecycleKey,
 	DAILY_KRAMPUS_SCORED_KILL_CAP,
 	DAILY_KRAMPUS_TICKET_CAP,
 	DAILY_MODIFIERS,
 	DAILY_TREE_TICKET_CAP,
 	type DailyModifierKey,
 	DEFAULT_TREE_TIERS,
+	GIFT_RECIPIENT_COOLDOWN_MS,
 	getChristmasESTTime,
 	isAfterChristmas2026End,
 	KRAMPUS_TIERS,
@@ -54,7 +57,7 @@ import { rollChristmasGiftLoot } from '@/lib/bso/events/christmas2026/tables.js'
 import { awardChristmasTrophies, getProjectedTrophyLabel } from '@/lib/bso/events/christmas2026/trophies.js';
 
 import { dateFm, EmbedBuilder, type PaginatedPages } from '@oldschoolgg/discord';
-import { miniID, noOp, Time } from '@oldschoolgg/toolkit';
+import { formatDuration, miniID, noOp, Time } from '@oldschoolgg/toolkit';
 import { percentChance } from 'node-rng';
 import { Bank } from 'oldschooljs';
 import { chunk } from 'remeda';
@@ -172,13 +175,52 @@ export const christmasCommand = defineCommand({
 		{
 			type: 'Subcommand',
 			name: 'gift',
-			description: 'Send a Wrapped parcel to another player (max 1 per unique recipient).',
+			description: 'Send a Wrapped parcel to another player (1-week cooldown per recipient).',
 			options: [
 				{
 					type: 'User',
 					name: 'user',
 					description: 'The player to send a Christmas gift to.',
 					required: true
+				}
+			]
+		},
+		{
+			type: 'Subcommand',
+			name: 'recycle',
+			description: 'Recycle dupe Krampus uniques, ornaments, or extra Wrapped parcels for baubles and presents.',
+			options: [
+				{
+					type: 'String',
+					name: 'item',
+					description: 'The Christmas item to recycle.',
+					required: true,
+					choices: [
+						{ name: 'Sleigher helm (25 baubles, 2 Misfit presents)', value: 'sleigher_helm' },
+						{ name: 'Sleigher breastplate (25 baubles, 2 Misfit presents)', value: 'sleigher_breastplate' },
+						{ name: 'Sleigher platelegs (25 baubles, 2 Misfit presents)', value: 'sleigher_platelegs' },
+						{ name: 'Sleigher bracers (25 baubles, 2 Misfit presents)', value: 'sleigher_bracers' },
+						{ name: 'Sleigher boots (25 baubles, 2 Misfit presents)', value: 'sleigher_boots' },
+						{ name: 'Bell of good cheer (25 baubles, 2 Misfit presents)', value: 'bell_of_good_cheer' },
+						{ name: 'Christmas scythe (50 baubles, 4 Misfit presents)', value: 'christmas_scythe' },
+						{ name: "Dasher's ornament (20 baubles, 2 Misfit presents)", value: 'dashers_ornament' },
+						{ name: "Smokey's ornament (20 baubles, 2 Misfit presents)", value: 'smokeys_ornament' },
+						{ name: "Scrooge's ornament (20 baubles, 2 Misfit presents)", value: 'scrooges_ornament' },
+						{
+							name: 'Krampus-Bane ornament (20 baubles, 2 Misfit presents)',
+							value: 'krampus_bane_ornament'
+						},
+						{ name: 'Aurora santa hat (75 baubles, 5 Misfit presents)', value: 'aurora_santa_hat' },
+						{ name: 'Wrapped parcel (8 baubles)', value: 'wrapped_parcel' }
+					]
+				},
+				{
+					type: 'Integer',
+					name: 'quantity',
+					description: 'How many to recycle (omit to recycle all dupes, keeping 1 for uniques/ornaments).',
+					required: false,
+					min_value: 1,
+					max_value: 1000
 				}
 			]
 		},
@@ -755,9 +797,12 @@ export const christmasCommand = defineCommand({
 			return withChristmasLock(async () => {
 				const st = getChristmasState();
 				const uState = getOrCreateUserState(st, user.id);
+				const now = Date.now();
+				const lastGiftedAt = uState.giftedRecipientTimestamps[recipient.id];
 
-				if (uState.giftedRecipients.includes(recipient.id)) {
-					return CHRISTMAS_DIALOGUE.giftErrors.alreadyGifted(recipient.usernameOrMention);
+				if (lastGiftedAt && now - lastGiftedAt < GIFT_RECIPIENT_COOLDOWN_MS) {
+					const remaining = formatDuration(GIFT_RECIPIENT_COOLDOWN_MS - (now - lastGiftedAt), true);
+					return CHRISTMAS_DIALOGUE.giftErrors.alreadyGifted(recipient.usernameOrMention, remaining);
 				}
 
 				await user.removeItemsFromBank(new Bank().add(BSOItem.WRAPPED_PARCEL, 1));
@@ -775,10 +820,17 @@ export const christmasCommand = defineCommand({
 					}
 				});
 
-				uState.giftedRecipients.push(recipient.id);
+				const isNewUnique = !uState.giftedRecipients.includes(recipient.id);
+				if (isNewUnique) {
+					uState.giftedRecipients.push(recipient.id);
+				}
+				uState.giftedRecipientTimestamps[recipient.id] = now;
+
 				const uniqueCount = uState.giftedRecipients.length;
 				const ptsAwarded =
-					uniqueCount <= LEADERBOARD_POINTS.giftingMaxUnique ? LEADERBOARD_POINTS.giftingPerUnique : 0;
+					isNewUnique && uniqueCount <= LEADERBOARD_POINTS.giftingMaxUnique
+						? LEADERBOARD_POINTS.giftingPerUnique
+						: 0;
 
 				let bonusTicket = false;
 				const expectedMilestones = Math.min(4, Math.floor(uniqueCount / 5));
@@ -791,7 +843,7 @@ export const christmasCommand = defineCommand({
 					});
 				}
 
-				uState.lastScoreUpdateAt = Date.now();
+				uState.lastScoreUpdateAt = now;
 				saveChristmasState(st);
 
 				return CHRISTMAS_DIALOGUE.giftSentReply(
@@ -799,9 +851,76 @@ export const christmasCommand = defineCommand({
 					uniqueCount,
 					LEADERBOARD_POINTS.giftingMaxUnique,
 					ptsAwarded,
-					bonusTicket
+					bonusTicket,
+					!isNewUnique
 				);
 			});
+		}
+
+		if (options.recycle) {
+			const recycleKey = options.recycle.item as ChristmasRecycleKey;
+			const def = CHRISTMAS_RECYCLE_ITEMS[recycleKey];
+			if (!def) {
+				return 'Unknown recyclable Christmas item.';
+			}
+
+			const owned = user.bank.amount(def.itemId);
+			if (owned < 1) {
+				return `You do not have any **${def.name}** in your bank to recycle.`;
+			}
+
+			let qty: number;
+			if (options.recycle.quantity !== undefined) {
+				qty = Math.min(owned, options.recycle.quantity);
+			} else if (def.keepOneByDefault) {
+				if (owned === 1) {
+					return `You only have **1x ${def.name}** in your bank. Specify \`quantity: 1\` if you really want to recycle your last copy.`;
+				}
+				qty = owned - 1;
+			} else {
+				qty = owned;
+			}
+
+			if (qty < 1) {
+				return `Specify a valid quantity of **${def.name}** to recycle.`;
+			}
+
+			const reward = new Bank().add(BSOItem.TREE_BAUBLE, def.baubles * qty);
+			if (def.misfitPresents > 0) {
+				reward.add(BSOItem.MISFIT_PRESENT, def.misfitPresents * qty);
+			}
+
+			if (def.keepOneByDefault && owned - qty === 0) {
+				await interaction.confirmation(
+					`Are you sure you want to recycle your **last** ${qty}x **${def.name}** into **${reward}**?`
+				);
+			}
+
+			const toRemove = new Bank().add(def.itemId, qty);
+			if (!user.bank.has(toRemove)) {
+				return `You no longer have **${toRemove}** in your bank.`;
+			}
+
+			await user.transactItems({
+				itemsToRemove: toRemove,
+				itemsToAdd: reward,
+				collectionLog: false
+			});
+
+			let ornamentDeactivatedNote = '';
+			if (def.ornamentKey && user.bank.amount(def.itemId) < 1) {
+				await withChristmasLock(async () => {
+					const st = getChristmasState();
+					const uState = getOrCreateUserState(st, user.id);
+					if (uState.activeOrnament === def.ornamentKey) {
+						uState.activeOrnament = null;
+						saveChristmasState(st);
+						ornamentDeactivatedNote = `\nYour active **${def.name}** was deactivated because you no longer have one in your bank.`;
+					}
+				});
+			}
+
+			return `Recycled **${toRemove}** into **${reward}**!${ornamentDeactivatedNote}`;
 		}
 
 		if (options.boss) {
@@ -927,6 +1046,6 @@ export const christmasCommand = defineCommand({
 			return `Crafted **${totalOutput}**${bonusNote} in Santa Workshop.\nMaterials used: ${totalCost}\nWorkshop points: **${workshopPtsNow}/${LEADERBOARD_CAPS.workshop}**`;
 		}
 
-		return 'Use `/christmas info`, `/christmas calendar`, `/christmas claim`, `/christmas tree`, `/christmas donate`, `/christmas gift`, `/christmas boss`, `/christmas craft`, `/christmas ornament`, or `/christmas leaderboard`.';
+		return 'Use `/christmas info`, `/christmas calendar`, `/christmas claim`, `/christmas tree`, `/christmas donate`, `/christmas gift`, `/christmas recycle`, `/christmas boss`, `/christmas craft`, `/christmas ornament`, or `/christmas leaderboard`.';
 	}
 });

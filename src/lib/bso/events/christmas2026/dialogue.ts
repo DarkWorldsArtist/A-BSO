@@ -45,7 +45,7 @@ export const CHRISTMAS_DIALOGUE = {
 		'The holiday magic has faded with the new year. Your ornaments remain in your bank as keepsakes, but their buffs are no longer active.',
 
 	wrappedParcelSelfOpen:
-		'You tug at the ribbon on your Wrapped parcel, but your minion swats your hand away. Christmas is about giving. Use `/christmas gift` to send it to another player (once per unique player).',
+		'You tug at the ribbon on your Wrapped parcel, but your minion swats your hand away. Christmas is about giving. Use `/christmas gift` to send it to another player (1-week cooldown per recipient), or recycle extra parcels with `/christmas recycle`.',
 
 	santaDay1ChatHead:
 		"Ho ho ho! Krampus has rolled into town and made off with half the workshop. Won't you help me knock some sense into him?.",
@@ -107,9 +107,10 @@ export const CHRISTMAS_DIALOGUE = {
 		uniqueCount: number,
 		maxUnique: number,
 		ptsAwarded: number,
-		bonusTicket: boolean
+		bonusTicket: boolean,
+		isRepeatRecipient = false
 	) =>
-		`Your minion wrapped up a Christmas Gift and dropped it under ${recipientTag}'s tree! They can open it with \`/gift open\`.\nUnique players gifted: **${uniqueCount}/${maxUnique}** (+${ptsAwarded} event points)${bonusTicket ? '\nMilestone bonus: You received **1x Christmas raffle ticket**!' : ''}`,
+		`Your minion wrapped up a Christmas Gift and dropped it under ${recipientTag}'s tree! They can open it with \`/gift open\`.\nUnique players gifted: **${uniqueCount}/${maxUnique}** (${isRepeatRecipient ? 'repeat gift, no extra event points' : `+${ptsAwarded} event points`})${bonusTicket ? '\nMilestone bonus: You received **1x Christmas raffle ticket**!' : ''}`,
 
 	giftRecipientBoxName: (senderName: string) => `Xmas Gift: ${senderName}`.slice(0, 29),
 
@@ -117,8 +118,10 @@ export const CHRISTMAS_DIALOGUE = {
 		self: 'You cannot gift a Wrapped parcel to yourself. Pick another player.',
 		bot: 'Bots do not celebrate Christmas, and they do not have banks.',
 		noMinion: 'That user does not have a minion yet, so your minion refused to leave the parcel on their doorstep.',
-		alreadyGifted: (recipientTag: string) =>
-			`You have already sent a Christmas gift to ${recipientTag} this month. Spread the cheer to someone new!`,
+		alreadyGifted: (recipientTag: string, remainingTime?: string) =>
+			remainingTime
+				? `You have already sent a Christmas gift to ${recipientTag} recently. You can gift them again in **${remainingTime}**, or spread the cheer to someone else!`
+				: `You have already sent a Christmas gift to ${recipientTag} this week. Spread the cheer to someone new!`,
 		noParcel:
 			'You do not have any Wrapped parcels in your bank. Earn them from trips, Krampus, and the Advent Calendar.'
 	},

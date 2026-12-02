@@ -62,7 +62,8 @@ export async function enchantCommand(user: MUser, channelId: string, name: strin
 		channelId,
 		quantity,
 		duration,
-		type: 'Enchanting'
+		type: 'Enchanting',
+		cantBeDoubled: enchantable.cantBeDoubled
 	});
 
 	const xpHr = `${Math.round(((enchantable.xp * quantity) / (duration / Time.Minute)) * 60).toLocaleString()} XP/Hr`;

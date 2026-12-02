@@ -1,10 +1,13 @@
 import { formatDuration } from '@oldschoolgg/toolkit';
+import { Items } from 'oldschooljs';
 
 import type { Activity } from '@/prisma/main.js';
 import { activity_type_enum } from '@/prisma/main.js';
+import { tripBuyables } from '@/lib/data/buyables/tripBuyables.js';
 import { autocompleteMonsters } from '@/lib/minions/data/killableMonsters/index.js';
 import { Fishing } from '@/lib/skilling/skills/fishing/fishing.js';
 import Mining from '@/lib/skilling/skills/mining.js';
+import Smithing from '@/lib/skilling/skills/smithing/index.js';
 import Woodcutting from '@/lib/skilling/skills/woodcutting/woodcutting.js';
 import {
 	clearQueue,
@@ -155,6 +158,36 @@ export const queueCommand = defineCommand({
 							if (results.length >= 25) break;
 							if (fish.name.toLowerCase().includes(query)) {
 								results.push({ name: `Fishing: ${fish.name}`, value: `fish_${fish.name}` });
+							}
+						}
+
+						for (const bar of Smithing.BlastableBars) {
+							if (results.length >= 25) break;
+							const label = `Blast Furnace: ${bar.name}`;
+							if (
+								label.toLowerCase().includes(query) ||
+								query === 'bf' ||
+								bar.name.toLowerCase().includes(query)
+							) {
+								results.push({ name: label, value: `bf_${bar.name}` });
+							}
+						}
+
+						for (const bar of Smithing.Bars) {
+							if (results.length >= 25) break;
+							const label = `Smelting: ${bar.name}`;
+							if (label.toLowerCase().includes(query) || bar.name.toLowerCase().includes(query)) {
+								results.push({ name: label, value: `smelt_${bar.name}` });
+							}
+						}
+
+						for (let idx = 0; idx < tripBuyables.length; idx++) {
+							if (results.length >= 25) break;
+							const tb = tripBuyables[idx];
+							const displayName = tb.displayName ?? Items.itemNameFromId(tb.item) ?? String(tb.item);
+							const label = `Buy: ${displayName}`;
+							if (label.toLowerCase().includes(query) || displayName.toLowerCase().includes(query)) {
+								results.push({ name: label, value: `buy_${idx}` });
 							}
 						}
 
@@ -597,6 +630,69 @@ export const queueCommand = defineCommand({
 						all_user_ids: [BigInt(user.id)]
 					};
 				}
+				if (sel.startsWith('bf_')) {
+					const barName = sel.replace('bf_', '');
+					const bar = Smithing.BlastableBars.find(b => b.name.toLowerCase() === barName.toLowerCase());
+					if (bar) {
+						return {
+							id: 0,
+							user_id: BigInt(user.id),
+							start_date: new Date(),
+							finish_date: new Date(),
+							duration: 0,
+							completed: true,
+							group_activity: false,
+							type: activity_type_enum.Smelting,
+							channel_id: BigInt(channelId),
+							data: { barID: bar.id, quantity: 0, iQty: undefined, blastf: true },
+							all_user_ids: [BigInt(user.id)]
+						};
+					}
+				}
+				if (sel.startsWith('smelt_')) {
+					const barName = sel.replace('smelt_', '');
+					const bar = Smithing.Bars.find(b => b.name.toLowerCase() === barName.toLowerCase());
+					if (bar) {
+						return {
+							id: 0,
+							user_id: BigInt(user.id),
+							start_date: new Date(),
+							finish_date: new Date(),
+							duration: 0,
+							completed: true,
+							group_activity: false,
+							type: activity_type_enum.Smelting,
+							channel_id: BigInt(channelId),
+							data: { barID: bar.id, quantity: 0, iQty: undefined, blastf: false },
+							all_user_ids: [BigInt(user.id)]
+						};
+					}
+				}
+				if (sel.startsWith('buy_')) {
+					const idx = Number.parseInt(sel.replace('buy_', ''), 10);
+					const tb = tripBuyables[idx];
+					if (tb) {
+						return {
+							id: 0,
+							user_id: BigInt(user.id),
+							start_date: new Date(),
+							finish_date: new Date(),
+							duration: 0,
+							completed: true,
+							group_activity: false,
+							type: activity_type_enum.Buy,
+							channel_id: BigInt(channelId),
+							data: {
+								itemID: tb.item,
+								quantity: 0,
+								iQty: undefined,
+								displayName: tb.displayName,
+								totalCost: 0
+							},
+							all_user_ids: [BigInt(user.id)]
+						};
+					}
+				}
 
 				const staticMatch = staticActivities.find(
 					s =>
@@ -645,6 +741,9 @@ export const queueCommand = defineCommand({
 			if (!activityToQueue) {
 				return `Could not find a valid repeatable trip matching "${tripSelection}". Please pick an option from the autocomplete list.`;
 			}
+			if (!taskCanBeRepeated(activityToQueue)) {
+				return 'This activity cannot be queued.';
+			}
 
 			const toAdd = Math.min(quantity, remainingSlots);
 			for (let i = 0; i < toAdd; i++) {
@@ -659,7 +758,10 @@ export const queueCommand = defineCommand({
 			const minionBusy = await user.minionIsBusy();
 
 			if (!minionBusy) {
-				await processNextQueuedTrip(user.id, channelId);
+				const started = await processNextQueuedTrip(user.id, channelId);
+				if (!started) {
+					return `Could not start queued trip (${tripName}) immediately. Check the error message above for details.`;
+				}
 				const remainingInQueue = currentTrips.length + toAdd - 1;
 				return `Started queued trip (${tripName}) immediately!${
 					remainingInQueue > 0 ? ` (${remainingInQueue} trip(s) remaining in queue)` : ''
@@ -688,6 +790,9 @@ export const queueCommand = defineCommand({
 			}
 
 			const activityToQueue = trips[0];
+			if (!taskCanBeRepeated(activityToQueue)) {
+				return 'Your last trip cannot be queued.';
+			}
 			const toAdd = Math.min(quantity, remainingSlots);
 
 			for (let i = 0; i < toAdd; i++) {
@@ -702,7 +807,10 @@ export const queueCommand = defineCommand({
 			const minionBusy = await user.minionIsBusy();
 
 			if (!minionBusy) {
-				await processNextQueuedTrip(user.id, channelId);
+				const started = await processNextQueuedTrip(user.id, channelId);
+				if (!started) {
+					return `Could not start queued trip (${tripName}) immediately. Check the error message above for details.`;
+				}
 				const remainingInQueue = currentTrips.length + toAdd - 1;
 				return `Started queued trip (${tripName}) immediately!${
 					remainingInQueue > 0 ? ` (${remainingInQueue} trip(s) remaining in queue)` : ''

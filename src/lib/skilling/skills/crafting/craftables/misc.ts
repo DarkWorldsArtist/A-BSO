@@ -9,7 +9,8 @@ const Misc: Craftable[] = [
 		level: 84,
 		xp: 500,
 		inputItems: new Bank().add('Necklace of anguish').add('Etched elder venator fang'),
-		tickRate: 0
+		tickRate: 0,
+		cantBeDoubled: true
 	},
 	{
 		name: 'Drift net',
@@ -268,7 +269,8 @@ const Misc: Craftable[] = [
 		level: 86,
 		xp: 500,
 		inputItems: new Bank().add('Amulet of torture').add('Araxyte fang'),
-		tickRate: 0
+		tickRate: 0,
+		cantBeDoubled: true
 	},
 	{
 		name: 'Crab helmet',

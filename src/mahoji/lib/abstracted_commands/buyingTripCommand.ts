@@ -25,6 +25,7 @@ export async function buyingTripCommand(
 	const itemQuantity = buyable.quantity ?? 1;
 	const gpCost = buyable.gpCost ?? 0;
 
+	const iQty = quantity ?? undefined;
 	const maxTripLength = await user.calcMaxTripLength('Buy');
 	if (!quantity) {
 		quantity = Math.floor(maxTripLength / timePerItem);
@@ -59,6 +60,8 @@ export async function buyingTripCommand(
 		type: 'Buy',
 		itemID: osItem.id,
 		quantity: quantity * itemQuantity, // total item count
+		iQty,
+		displayName: buyable.displayName,
 		userID: user.id,
 		channelId,
 		duration,

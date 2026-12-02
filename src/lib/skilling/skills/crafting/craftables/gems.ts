@@ -76,7 +76,8 @@ const Gems: Craftable[] = [
 		level: 67,
 		xp: 167.5,
 		inputItems: new Bank({ 'Uncut onyx': 1 }),
-		tickRate: 2
+		tickRate: 2,
+		cantBeDoubled: true
 	},
 	{
 		name: 'Zenyte',

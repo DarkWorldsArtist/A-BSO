@@ -216,6 +216,7 @@ export interface Fletchable {
 	outputMultiple?: number;
 	requiredSlayerUnlocks?: SlayerTaskUnlocksEnum[];
 	craftingXp?: number;
+	cantBeDoubled?: boolean;
 }
 
 export interface Mixable {
@@ -231,6 +232,7 @@ export interface Mixable {
 	wesley?: boolean;
 	qpRequired?: number;
 	defaultQuantity?: number;
+	cantBeDoubled?: boolean;
 }
 
 export interface Bone {

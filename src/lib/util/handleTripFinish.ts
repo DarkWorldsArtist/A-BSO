@@ -136,6 +136,7 @@ const tripFinishEffects: TripFinishEffect[] = [
 		name: 'Skilling Double Loot',
 		fn: async ({ data, loot, messages, user }) => {
 			if (!loot || loot.length === 0) return;
+			if (data.cantBeDoubled) return;
 			if (!isDoubleLootActive(data.duration)) return;
 			const skillingActivities: activity_type_enum[] = [
 				'Mining',
@@ -172,6 +173,7 @@ const tripFinishEffects: TripFinishEffect[] = [
 			];
 			if (!skillingActivities.includes(data.type)) return;
 
+			data.cantBeDoubled = true;
 			await user.statsBankUpdate('doubled_loot_bank', loot);
 			messages.push('**Double loot activated!**');
 
@@ -197,7 +199,21 @@ const tripFinishEffects: TripFinishEffect[] = [
 	{
 		name: 'Trip Doubling',
 		fn: async ({ data, messages, user, loot, message }) => {
-			const cantBeDoubled = ['GroupMonsterKilling', 'KingGoldemar', 'Ignecarus', 'Inferno', 'Alching', 'Agility'];
+			const cantBeDoubled = [
+				'GroupMonsterKilling',
+				'KingGoldemar',
+				'Ignecarus',
+				'Inferno',
+				'Alching',
+				'Agility',
+				'GloryCharging',
+				'GloryUncharging',
+				'WealthCharging',
+				'Buy',
+				'TokkulShop',
+				'Butler',
+				'Sawmill'
+			];
 			if (data.cantBeDoubled || data.duration < Time.Minute * 20) {
 				return;
 			}

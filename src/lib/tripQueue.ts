@@ -59,7 +59,8 @@ export function describeActivity(activity: { type: activity_type_enum; data?: an
 			return clue ? `${clue.name} Clues` : 'Clue Scrolls';
 		}
 		case activity_type_enum.Crafting: {
-			const item = data.itemID ? Items.getItem(data.itemID) : null;
+			const craftId = data.craftableID ?? data.itemID;
+			const item = craftId ? Items.getItem(craftId) : null;
 			return item ? `${item.name} Crafting` : 'Crafting';
 		}
 		case activity_type_enum.Smithing: {
@@ -68,7 +69,12 @@ export function describeActivity(activity: { type: activity_type_enum; data?: an
 		}
 		case activity_type_enum.Smelting: {
 			const bar = data.barID ? Items.getItem(data.barID) : null;
-			return bar ? `${bar.name} Smelting` : 'Smelting';
+			const label = data.blastf ? 'Blast Furnace' : 'Smelting';
+			return bar ? `${bar.name} ${label}` : label;
+		}
+		case activity_type_enum.Buy: {
+			const name = data.displayName ?? (data.itemID ? Items.getItem(data.itemID)?.name : null);
+			return name ? `Buy ${name}` : 'Buy';
 		}
 		case activity_type_enum.Cooking: {
 			const food = data.cookableID ? Items.getItem(data.cookableID) : null;
@@ -204,6 +210,7 @@ export function createSyntheticInteraction({
 	});
 	(interaction as any)._deferred = true;
 	interaction.defer = async () => {};
+	interaction.confirmation = async () => {};
 	interaction.reply = async (msg: any) => {
 		(interaction as any).__response__ = msg;
 		return null;
@@ -264,18 +271,18 @@ export async function queueTrip({
 	return `Added **${desc}** to your trip queue! (${newQueueCount}/${maxDepth} in queue, ${remainingToday} daily queued trips remaining today).`;
 }
 
-export async function processNextQueuedTrip(userID: string, channelId: string): Promise<void> {
+export async function processNextQueuedTrip(userID: string, channelId: string): Promise<boolean> {
 	const user = await mUserFetch(userID);
 	const perkTier = await user.fetchPerkTier();
-	if (perkTier < PerkTier.Four) return;
+	if (perkTier < PerkTier.Four) return false;
 
-	if (await user.minionIsBusy()) return;
+	if (await user.minionIsBusy()) return false;
 
 	const nextTrip = await prisma.queuedTrip.findFirst({
 		where: { user_id: userID },
 		orderBy: { created_at: 'asc' }
 	});
-	if (!nextTrip) return;
+	if (!nextTrip) return false;
 
 	const today = getESTDateKey();
 	const dailyCap = getDailyQueueCap(perkTier);
@@ -286,7 +293,7 @@ export async function processNextQueuedTrip(userID: string, channelId: string): 
 		await globalClient.sendMessageOrWebhook(targetChannel, {
 			content: `<@${userID}>, you have reached your daily limit of ${dailyCap} queued trip${dailyCap === 1 ? '' : 's'} for today (resets at midnight EST). Your remaining queued trips will wait until tomorrow.`
 		});
-		return;
+		return false;
 	}
 
 	await prisma.queuedTrip.delete({ where: { id: nextTrip.id } });
@@ -322,7 +329,7 @@ export async function processNextQueuedTrip(userID: string, channelId: string): 
 	});
 
 	try {
-		const response = await repeatTrip(user, interaction, activityObj);
+		const response = await repeatTrip(user, interaction, activityObj, { ignoreUserIsBusy: true });
 		const isBusyNow = await user.minionIsBusy();
 
 		if (isBusyNow) {
@@ -356,6 +363,7 @@ export async function processNextQueuedTrip(userID: string, channelId: string): 
 			await globalClient.sendMessageOrWebhook(targetChannel, {
 				content: `**[Queued Trip ${newCount}/${dailyCap} Today]**\n${messageContent}`
 			});
+			return true;
 		} else {
 			const desc = describeActivity({ type: nextTrip.activity_type, data: nextTrip.data });
 			const effectiveResponse = (interaction as any).__response__ ?? response;
@@ -373,6 +381,7 @@ export async function processNextQueuedTrip(userID: string, channelId: string): 
 			await globalClient.sendMessageOrWebhook(targetChannel, {
 				content: `<@${userID}>, your queued trip (**${desc}**) could not be started: ${failReason}\nIt has been removed from your queue. Your daily queued trip allowance was not consumed.`
 			});
+			return false;
 		}
 	} catch (err: any) {
 		const desc = describeActivity({ type: nextTrip.activity_type, data: nextTrip.data });
@@ -380,6 +389,7 @@ export async function processNextQueuedTrip(userID: string, channelId: string): 
 		await globalClient.sendMessageOrWebhook(targetChannel, {
 			content: `<@${userID}>, an error occurred while launching your queued trip (**${desc}**): ${err?.message ?? err}\nIt has been removed from your queue. Your daily queued trip allowance was not consumed.`
 		});
+		return false;
 	}
 }
 

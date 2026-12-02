@@ -3,6 +3,7 @@ import { InventionID, inventionBoosts, inventionItemBoost } from '@/lib/bso/skil
 import { formatDuration, reduceNumByPercent, stringMatches, Time } from '@oldschoolgg/toolkit';
 import { Bank } from 'oldschooljs';
 
+import Potions from '@/lib/minions/data/potions.js';
 import Herblore from '@/lib/skilling/skills/herblore/herblore.js';
 import type { HerbloreActivityTaskOptions } from '@/lib/types/minions.js';
 import { formatTripDuration } from '@/lib/util/minionUtils.js';
@@ -147,6 +148,7 @@ export const mixCommand = defineCommand({
 		await ClientSettings.updateBankSetting('herblore_cost_bank', finalCost);
 
 		const duration = isInstantTrip ? Time.Second * 2 : quantity * timeToMixSingleItem;
+		const usesDosedPotion = Potions.some(p => p.items.some(id => mixableItem.inputItems.has(id)));
 
 		await ActivityManager.startTrip<HerbloreActivityTaskOptions>({
 			mixableID: mixableItem.item.id,
@@ -157,7 +159,8 @@ export const mixCommand = defineCommand({
 			quantity,
 			iQty: options.quantity ? options.quantity : undefined,
 			duration,
-			type: 'Herblore'
+			type: 'Herblore',
+			cantBeDoubled: isInstantTrip || mixableItem.cantBeDoubled || usesDosedPotion || undefined
 		});
 
 		let str = `${user.minionName} ${cost} making ${quantity}x ${

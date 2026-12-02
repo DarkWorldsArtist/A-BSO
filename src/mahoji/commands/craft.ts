@@ -147,7 +147,7 @@ export const craftCommand = defineCommand({
 			iQty: options.quantity ? options.quantity : undefined,
 			duration,
 			type: 'Crafting',
-			cantBeDoubled: craftable.cantBeDoubled
+			cantBeDoubled: craftable.cantBeDoubled || craftable.tickRate === 0 || undefined
 		});
 		let str = `${user.minionName} is now crafting ${quantity}${sets} ${
 			craftable.name

@@ -127,7 +127,8 @@ export const fletchCommand = defineCommand({
 			quantity,
 			iQty: options.quantity ? options.quantity : undefined,
 			duration,
-			type: 'Fletching'
+			type: 'Fletching',
+			cantBeDoubled: fletchable.cantBeDoubled || fletchable.tickRate === 0 || undefined
 		});
 
 		return `${user.minionName} is now Fletching ${quantity}${sets} ${

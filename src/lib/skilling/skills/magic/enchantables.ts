@@ -56,7 +56,8 @@ const jewelery: Enchantable[] = [
 		input: new Bank().add('Onyx necklace').add('Cosmic rune', 1).add('Earth rune', 20).add('Fire rune', 20),
 		output: new Bank().add('Berserker necklace'),
 		xp: 97,
-		level: 87
+		level: 87,
+		cantBeDoubled: true
 	},
 	{
 		name: 'Onyx amulet',
@@ -64,7 +65,8 @@ const jewelery: Enchantable[] = [
 		input: new Bank().add('Onyx amulet').add('Cosmic rune', 1).add('Earth rune', 20).add('Fire rune', 20),
 		output: new Bank().add('Amulet of fury'),
 		xp: 97,
-		level: 87
+		level: 87,
+		cantBeDoubled: true
 	},
 	{
 		name: 'Onyx ring',
@@ -72,7 +74,8 @@ const jewelery: Enchantable[] = [
 		input: new Bank().add('Onyx ring').add('Cosmic rune', 1).add('Earth rune', 20).add('Fire rune', 20),
 		output: new Bank().add('Ring of stone'),
 		xp: 97,
-		level: 87
+		level: 87,
+		cantBeDoubled: true
 	},
 	{
 		name: 'Onyx bracelet',
@@ -80,7 +83,8 @@ const jewelery: Enchantable[] = [
 		input: new Bank().add('Onyx bracelet').add('Cosmic rune', 1).add('Earth rune', 20).add('Fire rune', 20),
 		output: new Bank().add('Regen bracelet'),
 		xp: 97,
-		level: 87
+		level: 87,
+		cantBeDoubled: true
 	},
 	// Dragonstone
 	{

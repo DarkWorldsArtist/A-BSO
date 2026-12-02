@@ -30,5 +30,6 @@ export const bsoGorajanSmithables: SmithedItem[] = items.map(([gora, other]) => 
 	id: itemID(gora),
 	inputBars: { [itemID('Gorajan shards')]: 2, [itemID(other)]: 1 },
 	timeToUse: Time.Second * 3.4,
-	outputMultiple: 1
+	outputMultiple: 1,
+	cantBeDoubled: true
 }));

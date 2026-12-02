@@ -677,6 +677,8 @@ export interface BuyActivityTaskOptions extends ActivityTaskOptions {
 	type: 'Buy';
 	itemID: number;
 	quantity: number;
+	iQty?: number;
+	displayName?: string;
 	totalCost: number;
 }
 

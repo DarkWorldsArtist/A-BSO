@@ -23,7 +23,7 @@ import { Items } from 'oldschooljs';
 import { activity_type_enum } from '@/prisma/main/enums.js';
 import type { Activity } from '@/prisma/main.js';
 import type { PvMMethod } from '@/lib/constants.js';
-import { findTripBuyable } from '@/lib/data/buyables/tripBuyables.js';
+import { findTripBuyable, tripBuyables } from '@/lib/data/buyables/tripBuyables.js';
 import { InteractionID } from '@/lib/InteractionID.js';
 import { SlayerActivityConstants } from '@/lib/minions/data/combatConstants.js';
 import { autocompleteMonsters } from '@/lib/minions/data/killableMonsters/index.js';
@@ -105,6 +105,10 @@ import { giantsFoundryAlloys } from '@/mahoji/lib/abstracted_commands/giantsFoun
 import puroOptions from '@/mahoji/lib/abstracted_commands/puroPuroCommand.js';
 
 export const taskCanBeRepeated = (activity: Activity) => {
+	if (activity.group_activity) return false;
+	if (activity.type === activity_type_enum.Farming && !(activity.data as any)?.autoFarmed) {
+		return false;
+	}
 	return !(
 		[
 			activity_type_enum.TearsOfGuthix,
@@ -120,11 +124,19 @@ export const taskCanBeRepeated = (activity: Activity) => {
 			activity_type_enum.HalloweenMiniMinigame,
 			activity_type_enum.BalthazarsBigBonanza,
 			activity_type_enum.GuthixianCache,
-			activity_type_enum.Birdhouse,
 			activity_type_enum.StrongholdOfSecurity,
 			activity_type_enum.CombatRing,
 			activity_type_enum.ArchonEvent,
-			activity_type_enum.SpecificQuest
+			activity_type_enum.SpecificQuest,
+			activity_type_enum.GroupMonsterKilling,
+			activity_type_enum.BurningDominion,
+			activity_type_enum.TrickOrTreat,
+			activity_type_enum.SnoozeSpellActive,
+			activity_type_enum.HalloweenEvent,
+			activity_type_enum.BirthdayCollectIngredients,
+			activity_type_enum.Mortimer,
+			activity_type_enum.Revenants,
+			activity_type_enum.KourendFavour
 		] as activity_type_enum[]
 	).includes(activity.type);
 };
@@ -198,13 +210,18 @@ const tripHandlers: {
 	[activity_type_enum.Buy]: {
 		commandName: 'buy',
 		args: (data: BuyActivityTaskOptions) => {
-			const tripBuyable = findTripBuyable(data.itemID, data.quantity);
+			const tripBuyable = data.displayName
+				? tripBuyables.find(tb => tb.displayName === data.displayName)
+				: findTripBuyable(data.itemID, data.quantity);
+			const quantity =
+				'iQty' in data
+					? data.iQty
+					: tripBuyable?.quantity && tripBuyable.quantity > 0
+						? Math.floor(data.quantity / tripBuyable.quantity)
+						: data.quantity;
 			return {
-				name: tripBuyable?.displayName ?? Items.itemNameFromId(data.itemID),
-				quantity:
-					tripBuyable?.quantity && tripBuyable.quantity > 0
-						? data.quantity / tripBuyable.quantity
-						: data.quantity
+				name: data.displayName ?? tripBuyable?.displayName ?? Items.itemNameFromId(data.itemID),
+				quantity: quantity || undefined
 			};
 		}
 	},
@@ -1127,7 +1144,12 @@ export async function makeRepeatTripButtons(user: MUser) {
 	return buttons;
 }
 
-export async function repeatTrip(user: MUser, interaction: OSInteraction, activity: Activity): CommandResponse {
+export async function repeatTrip(
+	user: MUser,
+	interaction: OSInteraction,
+	activity: Activity,
+	options?: { ignoreUserIsBusy?: true }
+): CommandResponse {
 	if (!activity || !activity.data || !activity.type) {
 		return { content: "Couldn't find any trip to repeat.", ephemeral: true };
 	}
@@ -1153,7 +1175,8 @@ export async function repeatTrip(user: MUser, interaction: OSInteraction, activi
 		args: commandArgs,
 		interaction,
 		user,
-		continueDeltaMillis
+		continueDeltaMillis,
+		ignoreUserIsBusy: options?.ignoreUserIsBusy
 		// TODO: continueDeltaMillis: interaction.createdAt.getTime() - (interaction.message?.createdTimestamp ?? 0)
 	});
 }

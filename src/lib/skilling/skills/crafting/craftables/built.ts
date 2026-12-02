@@ -9,7 +9,8 @@ const Built: Craftable[] = [
 		level: 52,
 		xp: 120,
 		inputItems: new Bank({ 'Serpentine visage': 1 }),
-		tickRate: 3
+		tickRate: 3,
+		cantBeDoubled: true
 	},
 	{
 		name: 'Toxic staff (uncharged)',
@@ -17,7 +18,8 @@ const Built: Craftable[] = [
 		level: 59,
 		xp: 0,
 		inputItems: new Bank({ 'Staff of the dead': 1, 'Magic fang': 1 }),
-		tickRate: 3
+		tickRate: 3,
+		cantBeDoubled: true
 	},
 	{
 		name: 'Uncharged toxic trident',
@@ -25,7 +27,8 @@ const Built: Craftable[] = [
 		level: 59,
 		xp: 0,
 		inputItems: new Bank({ 'Uncharged trident': 1, 'Magic fang': 1 }),
-		tickRate: 3
+		tickRate: 3,
+		cantBeDoubled: true
 	}
 ];
 

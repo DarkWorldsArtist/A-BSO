@@ -217,7 +217,8 @@ const Bows: Fletchable[] = [
 		level: 78,
 		xp: 120,
 		inputItems: new Bank({ 'Tanzanite fang': 1 }),
-		tickRate: 2
+		tickRate: 2,
+		cantBeDoubled: true
 	},
 	{
 		name: 'Hellfire bow',
@@ -231,7 +232,8 @@ const Bows: Fletchable[] = [
 			'Smouldering stone': 3,
 			"Dragon's fury": 1
 		}),
-		tickRate: 2
+		tickRate: 2,
+		cantBeDoubled: true
 	}
 ];
 

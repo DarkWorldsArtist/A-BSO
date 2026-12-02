@@ -25,6 +25,7 @@ export const DAILY_KRAMPUS_TICKET_CAP = 3;
 export const DAILY_KRAMPUS_SCORED_KILL_CAP = 6;
 export const ADVENT_CATCHUP_BAUBLE_COST = 25;
 export const MIN_CHRISTMAS_TRIP_DURATION_MS = Time.Minute * 5;
+export const GIFT_RECIPIENT_COOLDOWN_MS = Time.Day * 7;
 
 export const LEADERBOARD_CAPS = {
 	advent: 500,
@@ -290,6 +291,142 @@ export const WORKSHOP_RECIPES: Record<WorkshopRecipeKey, WorkshopRecipe> = {
 		baubleCost: 20,
 		extraCost: new Bank().add('Silk', 5),
 		description: 'Openable crate containing Misfit presents, boxes, lamps, and sleigh bells.'
+	}
+};
+
+export type ChristmasRecycleKey =
+	| 'sleigher_helm'
+	| 'sleigher_breastplate'
+	| 'sleigher_platelegs'
+	| 'sleigher_bracers'
+	| 'sleigher_boots'
+	| 'bell_of_good_cheer'
+	| 'christmas_scythe'
+	| 'dashers_ornament'
+	| 'smokeys_ornament'
+	| 'scrooges_ornament'
+	| 'krampus_bane_ornament'
+	| 'aurora_santa_hat'
+	| 'wrapped_parcel';
+
+export interface ChristmasRecycleDef {
+	key: ChristmasRecycleKey;
+	itemId: number;
+	name: string;
+	baubles: number;
+	misfitPresents: number;
+	keepOneByDefault: boolean;
+	ornamentKey?: OrnamentKey;
+}
+
+export const CHRISTMAS_RECYCLE_ITEMS: Record<ChristmasRecycleKey, ChristmasRecycleDef> = {
+	sleigher_helm: {
+		key: 'sleigher_helm',
+		itemId: BSOItem.SLEIGHER_HELM,
+		name: 'Sleigher helm',
+		baubles: 25,
+		misfitPresents: 2,
+		keepOneByDefault: true
+	},
+	sleigher_breastplate: {
+		key: 'sleigher_breastplate',
+		itemId: BSOItem.SLEIGHER_BREASTPLATE,
+		name: 'Sleigher breastplate',
+		baubles: 25,
+		misfitPresents: 2,
+		keepOneByDefault: true
+	},
+	sleigher_platelegs: {
+		key: 'sleigher_platelegs',
+		itemId: BSOItem.SLEIGHER_PLATELEGS,
+		name: 'Sleigher platelegs',
+		baubles: 25,
+		misfitPresents: 2,
+		keepOneByDefault: true
+	},
+	sleigher_bracers: {
+		key: 'sleigher_bracers',
+		itemId: BSOItem.SLEIGHER_BRACERS,
+		name: 'Sleigher bracers',
+		baubles: 25,
+		misfitPresents: 2,
+		keepOneByDefault: true
+	},
+	sleigher_boots: {
+		key: 'sleigher_boots',
+		itemId: BSOItem.SLEIGHER_BOOTS,
+		name: 'Sleigher boots',
+		baubles: 25,
+		misfitPresents: 2,
+		keepOneByDefault: true
+	},
+	bell_of_good_cheer: {
+		key: 'bell_of_good_cheer',
+		itemId: BSOItem.BELL_OF_GOOD_CHEER,
+		name: 'Bell of good cheer',
+		baubles: 25,
+		misfitPresents: 2,
+		keepOneByDefault: true
+	},
+	christmas_scythe: {
+		key: 'christmas_scythe',
+		itemId: BSOItem.CHRISTMAS_SCYTHE,
+		name: 'Christmas scythe',
+		baubles: 50,
+		misfitPresents: 4,
+		keepOneByDefault: true
+	},
+	dashers_ornament: {
+		key: 'dashers_ornament',
+		itemId: BSOItem.DASHERS_ORNAMENT,
+		name: "Dasher's ornament",
+		baubles: 20,
+		misfitPresents: 2,
+		keepOneByDefault: true,
+		ornamentKey: 'dasher'
+	},
+	smokeys_ornament: {
+		key: 'smokeys_ornament',
+		itemId: BSOItem.SMOKEYS_ORNAMENT,
+		name: "Smokey's ornament",
+		baubles: 20,
+		misfitPresents: 2,
+		keepOneByDefault: true,
+		ornamentKey: 'smokey'
+	},
+	scrooges_ornament: {
+		key: 'scrooges_ornament',
+		itemId: BSOItem.SCROOGES_ORNAMENT,
+		name: "Scrooge's ornament",
+		baubles: 20,
+		misfitPresents: 2,
+		keepOneByDefault: true,
+		ornamentKey: 'scrooge'
+	},
+	krampus_bane_ornament: {
+		key: 'krampus_bane_ornament',
+		itemId: BSOItem.KRAMPUS_BANE_ORNAMENT,
+		name: 'Krampus-Bane ornament',
+		baubles: 20,
+		misfitPresents: 2,
+		keepOneByDefault: true,
+		ornamentKey: 'krampus_bane'
+	},
+	aurora_santa_hat: {
+		key: 'aurora_santa_hat',
+		itemId: BSOItem.AURORA_SANTA_HAT,
+		name: 'Aurora santa hat',
+		baubles: 75,
+		misfitPresents: 5,
+		keepOneByDefault: true
+	},
+	wrapped_parcel: {
+		key: 'wrapped_parcel',
+		itemId: BSOItem.WRAPPED_PARCEL,
+		name: 'Wrapped parcel',
+		baubles: 8,
+		misfitPresents: 0,
+		keepOneByDefault: false
 	}
 };
 

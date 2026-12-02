@@ -25,6 +25,7 @@ export interface ChristmasUserState {
 	krampusCatchupCredits: number;
 	treeBaublesDonated: number;
 	giftedRecipients: string[];
+	giftedRecipientTimestamps: Record<string, number>;
 	giftingTicketMilestonesAwarded: number;
 	workshopCrafted: number;
 	activeOrnament: OrnamentKey | null;
@@ -84,6 +85,7 @@ export function createDefaultUserState(): ChristmasUserState {
 		krampusCatchupCredits: 0,
 		treeBaublesDonated: 0,
 		giftedRecipients: [],
+		giftedRecipientTimestamps: {},
 		giftingTicketMilestonesAwarded: 0,
 		workshopCrafted: 0,
 		activeOrnament: null,
