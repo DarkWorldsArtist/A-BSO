@@ -193,10 +193,10 @@ for (const { mon, magicLvl, cost, prayerXP, magicXP } of renanimatedMonstersRaw)
 		levelRequirements: {
 			magic: magicLvl
 		},
-		effect: ({ quantity }) => {
+		effect: ({ quantity, duration }) => {
 			const xpBank = new XPBank();
-			xpBank.add('prayer', prayerXP * quantity);
-			xpBank.add('magic', magicXP * quantity);
+			xpBank.add('prayer', prayerXP * quantity, { duration });
+			xpBank.add('magic', magicXP * quantity, { duration });
 			return {
 				xpBank,
 				messages: [

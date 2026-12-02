@@ -35,6 +35,7 @@ export type KillableMonsterEffect = (opts: {
 	loot: Bank;
 	updateBank: UpdateBank;
 	rng: RNGProvider;
+	duration?: number;
 }) => void | { xpBank?: XPBank; loot?: Bank; messages: string[] };
 
 export interface KillableMonster {
@@ -152,6 +153,7 @@ export interface AddXpParams {
 	skillName: SkillNameType;
 	amount: number;
 	duration?: number;
+	tripDuration?: number;
 	multiplier?: boolean;
 	minimal?: boolean;
 	artificial?: boolean;

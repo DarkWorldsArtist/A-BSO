@@ -32,7 +32,7 @@ const blueItems = resolveItems(['Metamorphic dust']);
 
 const coxPurpleItems = chambersOfXericCL.filter(i => !notPurple.includes(i));
 
-async function handleCoxXP(user: MUser, qty: number, isCm: boolean) {
+async function handleCoxXP(user: MUser, qty: number, isCm: boolean, duration: number) {
 	let hitpointsXP = 12_000 * qty;
 	let rangeXP = 10_000 * qty;
 	let magicXP = 1500 * qty;
@@ -50,12 +50,17 @@ async function handleCoxXP(user: MUser, qty: number, isCm: boolean) {
 		await user.addXP({
 			skillName: 'hitpoints',
 			amount: hitpointsXP,
+			duration,
 			minimal: true,
 			source: 'ChambersOfXeric'
 		})
 	);
-	results.push(await user.addXP({ skillName: 'ranged', amount: rangeXP, minimal: true, source: 'ChambersOfXeric' }));
-	results.push(await user.addXP({ skillName: 'magic', amount: magicXP, minimal: true, source: 'ChambersOfXeric' }));
+	results.push(
+		await user.addXP({ skillName: 'ranged', amount: rangeXP, duration, minimal: true, source: 'ChambersOfXeric' })
+	);
+	results.push(
+		await user.addXP({ skillName: 'magic', amount: magicXP, duration, minimal: true, source: 'ChambersOfXeric' })
+	);
 	let styles = resolveAttackStyles({
 		attackStyles: user.getAttackStyles()
 	});
@@ -65,7 +70,13 @@ async function handleCoxXP(user: MUser, qty: number, isCm: boolean) {
 	const perSkillMeleeXP = meleeXP / styles.length;
 	for (const style of styles) {
 		results.push(
-			await user.addXP({ skillName: style, amount: perSkillMeleeXP, minimal: true, source: 'ChambersOfXeric' })
+			await user.addXP({
+				skillName: style,
+				amount: perSkillMeleeXP,
+				duration,
+				minimal: true,
+				source: 'ChambersOfXeric'
+			})
 		);
 	}
 	return results;
@@ -166,7 +177,7 @@ export const raidsTask: MinionTask = {
 			if (naturalDouble) loot.add(MysteryBoxes.roll());
 
 			const [xpResult, { itemsAdded }] = await Promise.all([
-				handleCoxXP(user, quantity, challengeMode),
+				handleCoxXP(user, quantity, challengeMode, duration),
 				cc
 					? user.statsBankUpdate('chincannon_destroyed_loot_bank', loot).then(() => ({
 							itemsAdded: new Bank()

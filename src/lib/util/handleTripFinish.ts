@@ -181,6 +181,14 @@ const tripFinishEffects: TripFinishEffect[] = [
 		}
 	},
 	{
+		name: 'Double XP Notice',
+		fn: async ({ user, messages, message }) => {
+			if (!user.tripDoubleXPApplied) return;
+			if (message.message.content?.includes('(2x boost from Double XP)')) return;
+			messages.push('**Double XP activated!**');
+		}
+	},
+	{
 		name: 'Random Events',
 		fn: async ({ data, messages, user, rng }) => {
 			return triggerRandomEvent(user, data.type, data.duration, messages, rng);

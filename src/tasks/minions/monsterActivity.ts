@@ -37,13 +37,15 @@ function handleSlayerTaskCompletion({
 	updateBank,
 	hasKourendElite,
 	monster,
-	slayerMaster
+	slayerMaster,
+	duration
 }: {
 	hasKourendElite: boolean;
 	slayerContext: ReturnType<typeof getSlayerContext>;
 	updateBank: UpdateBank;
 	monster: KillableMonster;
 	slayerMaster: SlayerMaster;
+	duration: number;
 }) {
 	if (!slayerContext.isOnTask) {
 		throw new Error('handleSlayerTaskCompletion called when not on task.');
@@ -63,7 +65,7 @@ function handleSlayerTaskCompletion({
 
 	let message = `**You've completed ${newStreak} ${isWildyTask ? 'wilderness ' : ''}tasks and received ${points} points; giving you a total of ${slayerContext.slayerPoints + points}; return to a Slayer master.**`;
 	if (slayerContext.assignedTask.isBoss) {
-		updateBank.xpBank.add('slayer', 5000);
+		updateBank.xpBank.add('slayer', 5000, { duration });
 		message += ' You received 5000 bonus Slayer XP for doing a boss task.';
 	}
 
@@ -494,7 +496,8 @@ export function doMonsterTrip(data: newOptions) {
 					updateBank,
 					hasKourendElite,
 					monster,
-					slayerMaster: slayerContext.slayerMaster
+					slayerMaster: slayerContext.slayerMaster,
+					duration
 				})
 			);
 		} else {
@@ -516,7 +519,8 @@ export function doMonsterTrip(data: newOptions) {
 			loot,
 			gearBank,
 			updateBank,
-			rng
+			rng,
+			duration
 		});
 		if (effectResult) {
 			if (effectResult.loot) updateBank.itemLootBank.add(effectResult.loot);

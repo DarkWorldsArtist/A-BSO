@@ -288,7 +288,8 @@ async function handlePlantingOnlyStep(options: PlantingOnlyOptions): Promise<Far
 	const farmingXPParams = {
 		skillName: 'farming',
 		amount: farmingXPAmount,
-		duration
+		duration,
+		tripDuration
 	} as const;
 	const farmingXPResult = await user.addXP(farmingXPParams);
 	if (farmingXPResult.length > 0) {
@@ -603,6 +604,7 @@ async function createFarmedCropPid(options: {
 async function awardHarvestXP(options: {
 	user: MUser;
 	duration: number;
+	tripDuration: number;
 	plantXp: number;
 	harvestXp: number;
 	checkHealthXp: number;
@@ -611,8 +613,18 @@ async function awardHarvestXP(options: {
 	herbloreXp: number;
 	bonusXpMultiplier: number;
 }): Promise<AwardHarvestXPResult> {
-	const { user, duration, plantXp, harvestXp, checkHealthXp, rakeXp, woodcuttingXp, herbloreXp, bonusXpMultiplier } =
-		options;
+	const {
+		user,
+		duration,
+		tripDuration,
+		plantXp,
+		harvestXp,
+		checkHealthXp,
+		rakeXp,
+		woodcuttingXp,
+		herbloreXp,
+		bonusXpMultiplier
+	} = options;
 	const bonusXP = Math.floor((plantXp + harvestXp + checkHealthXp + rakeXp) * bonusXpMultiplier);
 	const farmingXPAmount = Math.floor(plantXp + harvestXp + checkHealthXp + rakeXp + bonusXP);
 	const woodcuttingXPAmount = Math.floor(woodcuttingXp);
@@ -620,14 +632,17 @@ async function awardHarvestXP(options: {
 	const farmingXPParams = {
 		skillName: 'farming',
 		duration,
+		tripDuration,
 		amount: farmingXPAmount
 	} as const;
 	const woodcuttingXPParams = {
 		skillName: 'woodcutting',
+		tripDuration,
 		amount: woodcuttingXPAmount
 	} as const;
 	const herbloreXPParams = {
 		skillName: 'herblore',
+		tripDuration,
 		amount: herbloreXPAmount,
 		source: 'CleaningHerbsWhileFarming'
 	} as const;
@@ -1008,6 +1023,7 @@ export async function executeFarmingStep({
 		await awardHarvestXP({
 			user,
 			duration: data.duration,
+			tripDuration: effectiveTripDuration,
 			plantXp,
 			harvestXp,
 			checkHealthXp,

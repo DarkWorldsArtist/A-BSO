@@ -146,6 +146,7 @@ async function handleForestry({
 			xpRes += await user.addXP({
 				skillName: key,
 				amount: Math.ceil(val),
+				duration,
 				minimal: true,
 				source: 'ForestryEvents'
 			});
