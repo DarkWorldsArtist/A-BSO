@@ -188,36 +188,41 @@ export const christmasCommand = defineCommand({
 		{
 			type: 'Subcommand',
 			name: 'recycle',
-			description: 'Recycle dupe Krampus uniques, ornaments, or extra Wrapped parcels for baubles and presents.',
+			description: 'Recycle dupe Krampus uniques, ornaments, or extra Wrapped parcels.',
 			options: [
 				{
 					type: 'String',
 					name: 'item',
 					description: 'The Christmas item to recycle.',
 					required: true,
-					choices: [
-						{ name: 'Sleigher helm (25 baubles, 2 Misfit presents)', value: 'sleigher_helm' },
-						{ name: 'Sleigher breastplate (25 baubles, 2 Misfit presents)', value: 'sleigher_breastplate' },
-						{ name: 'Sleigher platelegs (25 baubles, 2 Misfit presents)', value: 'sleigher_platelegs' },
-						{ name: 'Sleigher bracers (25 baubles, 2 Misfit presents)', value: 'sleigher_bracers' },
-						{ name: 'Sleigher boots (25 baubles, 2 Misfit presents)', value: 'sleigher_boots' },
-						{ name: 'Bell of good cheer (25 baubles, 2 Misfit presents)', value: 'bell_of_good_cheer' },
-						{ name: 'Christmas scythe (50 baubles, 4 Misfit presents)', value: 'christmas_scythe' },
-						{ name: "Dasher's ornament (20 baubles, 2 Misfit presents)", value: 'dashers_ornament' },
-						{ name: "Smokey's ornament (20 baubles, 2 Misfit presents)", value: 'smokeys_ornament' },
-						{ name: "Scrooge's ornament (20 baubles, 2 Misfit presents)", value: 'scrooges_ornament' },
-						{
-							name: 'Krampus-Bane ornament (20 baubles, 2 Misfit presents)',
-							value: 'krampus_bane_ornament'
-						},
-						{ name: 'Aurora santa hat (75 baubles, 5 Misfit presents)', value: 'aurora_santa_hat' },
-						{ name: 'Wrapped parcel (8 baubles)', value: 'wrapped_parcel' }
-					]
+					autocomplete: async ({ value, user }: StringAutoComplete) => {
+						const query = (value ?? '').trim().toLowerCase();
+						const items = Object.values(CHRISTMAS_RECYCLE_ITEMS)
+							.filter(
+								def =>
+									!query ||
+									def.name.toLowerCase().includes(query) ||
+									def.key.toLowerCase().includes(query)
+							)
+							.sort((a, b) => user.bank.amount(b.itemId) - user.bank.amount(a.itemId));
+
+						return items.map(def => {
+							const owned = user.bank.amount(def.itemId);
+							const rewardText =
+								def.misfitPresents > 0
+									? `${def.baubles} baubles, ${def.misfitPresents} presents`
+									: `${def.baubles} baubles`;
+							return {
+								name: `${def.name} (Owned: ${owned} | ${rewardText})`,
+								value: def.key
+							};
+						});
+					}
 				},
 				{
 					type: 'Integer',
 					name: 'quantity',
-					description: 'How many to recycle (omit to recycle all dupes, keeping 1 for uniques/ornaments).',
+					description: 'How many to recycle (default: all dupes, keeping 1 for uniques/ornaments).',
 					required: false,
 					min_value: 1,
 					max_value: 1000
@@ -858,10 +863,14 @@ export const christmasCommand = defineCommand({
 		}
 
 		if (options.recycle) {
-			const recycleKey = options.recycle.item as ChristmasRecycleKey;
-			const def = CHRISTMAS_RECYCLE_ITEMS[recycleKey];
+			const rawItem = options.recycle.item.trim().toLowerCase();
+			const def =
+				CHRISTMAS_RECYCLE_ITEMS[rawItem as ChristmasRecycleKey] ??
+				Object.values(CHRISTMAS_RECYCLE_ITEMS).find(
+					d => d.name.toLowerCase() === rawItem || d.key.toLowerCase() === rawItem
+				);
 			if (!def) {
-				return 'Unknown recyclable Christmas item.';
+				return 'Unknown recyclable Christmas item. Please pick an item from the autocomplete list.';
 			}
 
 			const owned = user.bank.amount(def.itemId);
