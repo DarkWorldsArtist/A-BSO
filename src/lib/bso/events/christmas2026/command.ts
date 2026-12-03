@@ -175,13 +175,13 @@ export const christmasCommand = defineCommand({
 		{
 			type: 'Subcommand',
 			name: 'gift',
-			description: 'Send a Wrapped parcel to another player (1-week cooldown per recipient).',
+			description: 'Send a Wrapped parcel to a player, or omit user to view who you have gifted.',
 			options: [
 				{
 					type: 'User',
 					name: 'user',
-					description: 'The player to send a Christmas gift to.',
-					required: true
+					description: 'The player to gift (omit to view everyone you have already gifted).',
+					required: false
 				}
 			]
 		},
@@ -783,6 +783,66 @@ export const christmasCommand = defineCommand({
 		}
 
 		if (options.gift) {
+			if (!options.gift.user) {
+				const uState = getOrCreateUserState(currentState, user.id);
+				const recipients = uState.giftedRecipients;
+				const uniqueCount = recipients.length;
+				const giftingPts = Math.min(
+					LEADERBOARD_CAPS.gifting,
+					uniqueCount * LEADERBOARD_POINTS.giftingPerUnique
+				);
+				const ownedParcels = user.bank.amount(BSOItem.WRAPPED_PARCEL);
+				const summaryHeader = `Unique players gifted: **${uniqueCount}/${LEADERBOARD_POINTS.giftingMaxUnique}** (**${giftingPts}/${LEADERBOARD_CAPS.gifting} pts**) | Raffle milestones: **${uState.giftingTicketMilestonesAwarded}/4** | Parcels in bank: **${ownedParcels}**`;
+
+				if (recipients.length === 0) {
+					return {
+						embeds: [
+							new EmbedBuilder()
+								.setTitle('Christmas 2026 Gifted Players')
+								.setColor(0x1f8b4c)
+								.setDescription(
+									`${summaryHeader}\n\nYou have not sent any Christmas gifts yet. Use \`/christmas gift user:@player\` to send a Wrapped parcel.`
+								)
+						]
+					};
+				}
+
+				const now = Date.now();
+				const pageSize = 15;
+				const chunked = chunk(recipients, pageSize);
+				const pages: PaginatedPages = chunked.map((ids, pageIdx) => async () => {
+					const lines = await Promise.all(
+						ids.map(async (recipientId, i) => {
+							const rank = pageIdx * pageSize + i + 1;
+							const name = await Cache.getBadgedUsername(recipientId);
+							const lastGiftedAt = uState.giftedRecipientTimestamps[recipientId];
+							let statusText = 'ready to repeat-gift (no extra pts)';
+							if (lastGiftedAt) {
+								const readyAt = lastGiftedAt + GIFT_RECIPIENT_COOLDOWN_MS;
+								if (readyAt > now) {
+									statusText = `cooldown ends ${dateFm(readyAt)}`;
+								}
+							}
+							return `**${rank}.** ${name} - ${statusText}`;
+						})
+					);
+
+					return {
+						embeds: [
+							new EmbedBuilder()
+								.setTitle('Christmas 2026 Gifted Players')
+								.setColor(0x1f8b4c)
+								.setDescription(`${summaryHeader}\n\n${lines.join('\n')}`)
+								.setFooter({
+									text: `Page ${pageIdx + 1}/${chunked.length} | ${uniqueCount} unique players gifted`
+								})
+						]
+					};
+				});
+
+				return interaction.makePaginatedMessage({ pages });
+			}
+
 			const targetApiUser = options.gift.user.user;
 			if (targetApiUser.id === user.id) {
 				return CHRISTMAS_DIALOGUE.giftErrors.self;
