@@ -25,6 +25,7 @@ export const DAILY_KRAMPUS_TICKET_CAP = 3;
 export const DAILY_KRAMPUS_SCORED_KILL_CAP = 6;
 export const ADVENT_CATCHUP_BAUBLE_COST = 25;
 export const MIN_CHRISTMAS_TRIP_DURATION_MS = Time.Minute * 5;
+export const SMOKEY_TRIP_DROP_BASE_RATE_PER_MINUTE = 100_000;
 export const GIFT_RECIPIENT_COOLDOWN_MS = Time.Day * 7;
 
 export const LEADERBOARD_CAPS = {

@@ -1,10 +1,13 @@
 import { BSOItem } from '@/lib/bso/BSOItem.js';
+import { clAdjustedDroprate } from '@/lib/bso/bsoUtil.js';
 import {
 	CHRISTMAS_2026_ENABLED,
 	isAfterChristmas2026End,
 	KRAMPUS_TIERS,
-	MIN_CHRISTMAS_TRIP_DURATION_MS
+	MIN_CHRISTMAS_TRIP_DURATION_MS,
+	SMOKEY_TRIP_DROP_BASE_RATE_PER_MINUTE
 } from '@/lib/bso/events/christmas2026/constants.js';
+import { CHRISTMAS_DIALOGUE } from '@/lib/bso/events/christmas2026/dialogue.js';
 import { hasActiveKrampusEvent, spawnKrampusLobby } from '@/lib/bso/events/christmas2026/krampus.js';
 import {
 	type ChristmasEventState,
@@ -23,7 +26,7 @@ import {
 } from '@/lib/bso/events/christmas2026/tables.js';
 import { awardChristmasTrophies } from '@/lib/bso/events/christmas2026/trophies.js';
 
-import { Time } from '@oldschoolgg/toolkit';
+import { Events, Time } from '@oldschoolgg/toolkit';
 import { percentChance, roll } from 'node-rng';
 import { Bank } from 'oldschooljs';
 
@@ -157,13 +160,13 @@ function rollPerMinuteLinear(exactMinutes: number, denom: number, onHit: () => v
 }
 
 function rollChristmasTripLootForUser({
-	userId,
+	user,
 	activityType,
 	duration,
 	state,
 	rateScale = 1
 }: {
-	userId: string;
+	user: MUser;
 	activityType: string;
 	duration: number;
 	state: ChristmasEventState;
@@ -224,7 +227,7 @@ function rollChristmasTripLootForUser({
 		}
 	}
 
-	const activeOrnament = getActiveOrnamentForUser(userId);
+	const activeOrnament = getActiveOrnamentForUser(user.id);
 	const ornamentProcChance = Math.min(20, exactMinutes * 0.4);
 	if (activeOrnament === 'smokey' && percentChance(ornamentProcChance)) {
 		loot.add(smokeyBonusBoxTable.roll(1));
@@ -235,6 +238,17 @@ function rollChristmasTripLootForUser({
 		percentChance(ornamentProcChance)
 	) {
 		loot.add(scroogeBonusPvMLootTable.roll(1));
+	}
+
+	if (activityType !== 'Tame') {
+		const smokeyRate = clAdjustedDroprate(user, 'Smokey', SMOKEY_TRIP_DROP_BASE_RATE_PER_MINUTE, 1.5);
+		let gotSmokey = false;
+		rollPerMinuteLinear(exactMinutes, smokeyRate, () => {
+			if (!gotSmokey) {
+				gotSmokey = true;
+				loot.add('Smokey', 1);
+			}
+		});
 	}
 
 	return loot;
@@ -257,11 +271,19 @@ export async function handleChristmasTripFinish({
 	if (!isChristmasActive(state)) return;
 
 	const leaderLoot = rollChristmasTripLootForUser({
-		userId: user.id,
+		user,
 		activityType: data.type,
 		duration: data.duration,
 		state
 	});
+
+	if (leaderLoot.has('Smokey')) {
+		globalClient.emit(
+			Events.ServerNotification,
+			CHRISTMAS_DIALOGUE.chaseDrops.smokeyTripServer(user.badgedUsername)
+		);
+		messages.push(CHRISTMAS_DIALOGUE.chaseDrops.smokeyTripMessage);
+	}
 
 	const groupUserIds =
 		'users' in data && Array.isArray(data.users) && data.users.length > 1
@@ -282,15 +304,22 @@ export async function handleChristmasTripFinish({
 	}
 
 	for (const memberId of groupUserIds) {
+		const member = await mUserFetch(memberId);
 		const memberLoot = rollChristmasTripLootForUser({
-			userId: memberId,
+			user: member,
 			activityType: data.type,
 			duration: data.duration,
 			state
 		});
 		if (memberLoot.length === 0) continue;
-		const member = await mUserFetch(memberId);
 		await member.addItemsToBank({ items: memberLoot, collectionLog: true });
+		if (memberLoot.has('Smokey')) {
+			globalClient.emit(
+				Events.ServerNotification,
+				CHRISTMAS_DIALOGUE.chaseDrops.smokeyTripServer(member.badgedUsername)
+			);
+			messages.push(`${member.usernameOrMention}: ${CHRISTMAS_DIALOGUE.chaseDrops.smokeyTripMessage}`);
+		}
 		if (summaryParts.length < 6) {
 			summaryParts.push(`${member.badgedUsername}: ${memberLoot}`);
 		}
@@ -315,7 +344,7 @@ export function handleChristmasTameFinish({ user, duration }: { user: MUser; dur
 	if (!isChristmasActive(state)) return null;
 
 	const loot = rollChristmasTripLootForUser({
-		userId: user.id,
+		user,
 		activityType: 'Tame',
 		duration,
 		state,

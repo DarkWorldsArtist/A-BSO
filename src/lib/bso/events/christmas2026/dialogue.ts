@@ -96,6 +96,10 @@ export const CHRISTMAS_DIALOGUE = {
 			`From the depths of Krampus' sack, **Caduceus** trots over and decides to follow ${userTag}!`,
 		smokey: (userTag: string) =>
 			`Even the most joyless spirits couldn't keep him down! **Smokey** leapt straight out of Krampus's coal pile into ${userTag}'s bank!`,
+		smokeyTripServer: (userTag: string) =>
+			`During ${userTag}'s expedition into the snow, they purchased **Smokey** from a shady exotic pets dealer!`,
+		smokeyTripMessage:
+			'Your minion met with a strange wizard on their trip and decided to buy a suspiciously festive bird from them (**Smokey**).',
 		auroraSantaHat: (userTag: string) =>
 			`The northern lights shimmer over the battlefield as ${userTag} snags an **Aurora santa hat** from Krampus!`,
 		christmasScythe: (userTag: string) =>
