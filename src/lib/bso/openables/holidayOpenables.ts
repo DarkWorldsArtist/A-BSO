@@ -180,8 +180,7 @@ export const holidayOpenables: UnifiedOpenable[] = [
 		output: async ({ quantity }) => ({
 			bank: PumpkinIshBoxTable.roll(quantity * 3)
 		}),
-		allItems: PumpkinIshBoxTable.allItems,
-		excludeFromOpenAll: true
+		allItems: PumpkinIshBoxTable.allItems
 	},
 	{
 		name: 'Royal mystery box',
@@ -216,8 +215,7 @@ export const holidayOpenables: UnifiedOpenable[] = [
 		openedItem: Items.getOrThrow('Spooky box'),
 		aliases: ['spooky box'],
 		output: spookyTable,
-		allItems: spookyTable.allItems,
-		excludeFromOpenAll: true
+		allItems: spookyTable.allItems
 	},
 	{
 		name: 'Christmas box',
@@ -225,8 +223,7 @@ export const holidayOpenables: UnifiedOpenable[] = [
 		openedItem: Items.getOrThrow('Christmas box'),
 		aliases: ['christmas box'],
 		output: ChristmasBoxTable,
-		allItems: ChristmasBoxTable.allItems,
-		excludeFromOpenAll: true
+		allItems: ChristmasBoxTable.allItems
 	},
 	{
 		name: 'Halloween cracker',

@@ -112,8 +112,7 @@ export const bsoOpenables: UnifiedOpenable[] = [
 		openedItem: Items.getOrThrow('Festive present'),
 		aliases: ['festive present'],
 		output: FestivePresentTable,
-		allItems: FestivePresentTable.allItems,
-		excludeFromOpenAll: true
+		allItems: FestivePresentTable.allItems
 	},
 	{
 		name: 'Chimpling jar',

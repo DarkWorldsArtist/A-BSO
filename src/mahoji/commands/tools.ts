@@ -687,7 +687,7 @@ async function dryStreakCommand(sourceName: string, itemName: string, ironmanOnl
 	).join('\n')}`;
 }
 
-async function mostDrops(user: MUser, itemName: string, filter: string) {
+async function mostDrops(user: MUser, itemName: string, filter: string, reveal = false) {
 	const item = Items.getItem(itemName);
 	const ironmanPart =
 		filter === 'Irons Only'
@@ -696,7 +696,7 @@ async function mostDrops(user: MUser, itemName: string, filter: string) {
 				? 'AND "minion.ironman" = false'
 				: '';
 	if (!item) return "That's not a valid item.";
-	if (!allDroppedItems.includes(item.id) && !user.isMod) {
+	if (!allDroppedItems.includes(item.id) && !user.isModOrAdmin) {
 		return "You can't check this item, because it's not on any collection log.";
 	}
 
@@ -712,14 +712,21 @@ async function mostDrops(user: MUser, itemName: string, filter: string) {
 
 	if (result.length === 0) return 'No results found.';
 
-	return `**Most '${item.name}' received:**\n${(
+	const canReveal = reveal && user.isModOrAdmin;
+	const content = `**Most '${item.name}' received:**\n${(
 		await Promise.all(
 			result.map(
 				async ({ id, qty }) =>
-					`${result.length < 10 ? '(Anonymous)' : await Cache.getBadgedUsername(id)}: ${Number.parseInt(qty, 10).toLocaleString()}`
+					`${result.length < 10 && !canReveal ? '(Anonymous)' : await Cache.getBadgedUsername(id)}: ${Number.parseInt(qty, 10).toLocaleString()}`
 			)
 		)
 	).join('\n')}`;
+
+	if (canReveal) {
+		return { content, ephemeral: true };
+	}
+
+	return content;
 }
 
 async function checkMassesCommand(guildId: string | null) {
@@ -951,6 +958,12 @@ export const toolsCommand = defineCommand({
 							description: 'Filter by account type.',
 							required: false,
 							choices: choicesOf(['Both', 'Irons Only', 'Mains Only'])
+						},
+						{
+							type: 'Boolean',
+							name: 'reveal',
+							description: 'Staff only: reveal anonymous usernames ephemerally when under 10 holders.',
+							required: false
 						}
 					]
 				},
@@ -1267,7 +1280,8 @@ export const toolsCommand = defineCommand({
 		}
 	],
 	run: async ({ options, user, interaction, guildId }): CommandResponse => {
-		await interaction.defer();
+		const ephemeralMostDrops = Boolean(options.patron?.mostdrops?.reveal && user.isModOrAdmin);
+		await interaction.defer({ ephemeral: ephemeralMostDrops });
 
 		if (options.patron) {
 			const { patron } = options;
@@ -1282,7 +1296,7 @@ export const toolsCommand = defineCommand({
 			}
 			if (patron.xp_gains) {
 				if ((await user.fetchPerkTier()) < PerkTier.Four) return patronMsg(PerkTier.Four);
-				return xpGains(patron.xp_gains.time, patron.xp_gains.skill, patron.xp_gains.ironman);
+				return xpGains(patron.xp_gains.time, patron.xp_gains.skill, Boolean(patron.xp_gains.ironman));
 			}
 			if (patron.drystreak) {
 				return dryStreakCommand(
@@ -1292,7 +1306,12 @@ export const toolsCommand = defineCommand({
 				);
 			}
 			if (patron.mostdrops) {
-				return mostDrops(user, patron.mostdrops.item, String(patron.mostdrops.filter));
+				return mostDrops(
+					user,
+					patron.mostdrops.item,
+					String(patron.mostdrops.filter),
+					Boolean(patron.mostdrops.reveal)
+				);
 			}
 			if (patron.sacrificed_bank) {
 				const sacBank = await user.fetchStats();

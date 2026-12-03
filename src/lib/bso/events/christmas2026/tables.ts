@@ -139,8 +139,7 @@ export const christmas2026Openables: UnifiedOpenable[] = [
 		output: async ({ quantity }) => ({
 			bank: MisfitPresentTable.roll(quantity * 2)
 		}),
-		allItems: MisfitPresentTable.allItems,
-		excludeFromOpenAll: true
+		allItems: MisfitPresentTable.allItems
 	},
 	{
 		name: 'Festive workshop crate',
@@ -150,8 +149,7 @@ export const christmas2026Openables: UnifiedOpenable[] = [
 		output: async ({ quantity }) => ({
 			bank: FestiveWorkshopCrateTable.roll(quantity)
 		}),
-		allItems: FestiveWorkshopCrateTable.allItems,
-		excludeFromOpenAll: true
+		allItems: FestiveWorkshopCrateTable.allItems
 	}
 ];
 
