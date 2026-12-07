@@ -705,3 +705,35 @@ setCustomItem(
 	},
 	1_000_000
 );
+
+setCustomItem(
+	BSOItem.AURORA_SMOKEY,
+	'Aurora Smokey',
+	'Herbi',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			cantDropFromMysteryBoxes: true,
+			isSuperUntradeable: true,
+			isPet: true
+		}
+	},
+	5_000_000
+);
+
+setCustomItem(
+	BSOItem.EMBER_SMOKEY,
+	'Ember Smokey',
+	'Herbi',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			cantDropFromMysteryBoxes: true,
+			isSuperUntradeable: true,
+			isPet: true
+		}
+	},
+	5_000_000
+);

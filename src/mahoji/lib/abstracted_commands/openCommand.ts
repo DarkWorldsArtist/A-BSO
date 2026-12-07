@@ -1,3 +1,4 @@
+import { BSOItem } from '@/lib/bso/BSOItem.js';
 import { checkElderClueRequirements } from '@/lib/bso/elderClueRequirements.js';
 import { applyClueCodexToLoot } from '@/lib/bso/skills/invention/effects/clueCodexEffect.js';
 
@@ -181,16 +182,19 @@ async function finalizeOpening({
 	if (!bank.has(cost)) return new MessageBuilder().setContent(`You don't have ${cost}.`);
 	const newOpenableScores = await addToOpenablesScores(user, kcBank);
 
+	const hasAuroraSmokey = !disable_pets && user.allItemsOwned.has(BSOItem.AURORA_SMOKEY);
+	const hasEmberSmokey = !disable_pets && user.allItemsOwned.has(BSOItem.EMBER_SMOKEY);
+	const hasVariantSmokey = hasAuroraSmokey || hasEmberSmokey;
 	const hasSmokey = !disable_pets && user.allItemsOwned.has('Smokey');
 	const hasOcto = !disable_pets && user.allItemsOwned.has('Octo');
 	let smokeyMsg: string | null = null;
 
-	if (hasSmokey || hasOcto) {
+	if (hasVariantSmokey || hasSmokey || hasOcto) {
 		const bonuses = [];
 		const totalLeaguesPoints = (await Cache.getRoboChimpUser(user.id)).leagues_points_total;
 		for (const openable of openables) {
 			if (!openable.smokeyApplies) continue;
-			const bonusChancePercent = hasSmokey ? 10 : 8;
+			const bonusChancePercent = hasVariantSmokey ? 12 : hasSmokey ? 10 : 8;
 
 			let smokeyBonus = 0;
 			const amountOfThisOpenable = cost.amount(openable.openedItem.id);
@@ -199,7 +203,7 @@ async function finalizeOpening({
 				if (percentChance(bonusChancePercent)) smokeyBonus++;
 			}
 			await user.statsBankUpdate(
-				hasSmokey ? 'smokey_loot_bank' : 'octo_loot_bank',
+				hasVariantSmokey || hasSmokey ? 'smokey_loot_bank' : 'octo_loot_bank',
 				new Bank().add(openable.openedItem.id, smokeyBonus)
 			);
 			const bonusLoot = (
@@ -220,10 +224,14 @@ async function finalizeOpening({
 			loot.add(bonusLoot);
 			bonuses.push(`${smokeyBonus}x ${openable.name}`);
 		}
-		smokeyMsg =
-			bonuses.length > 0
-				? `${hasSmokey ? Emoji.Smokey : '<:Octo:1560880956204916796>'} Bonus Rolls: ${bonuses.join(', ')}`
-				: null;
+		const bonusLabel = hasAuroraSmokey
+			? 'Aurora Smokey Bonus Rolls'
+			: hasEmberSmokey
+				? 'Ember Smokey Bonus Rolls'
+				: hasSmokey
+					? `${Emoji.Smokey} Bonus Rolls`
+					: '<:Octo:1560880956204916796> Bonus Rolls';
+		smokeyMsg = bonuses.length > 0 ? `${bonusLabel}: ${bonuses.join(', ')}` : null;
 	}
 	if (smokeyMsg) messages.push(smokeyMsg);
 

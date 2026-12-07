@@ -1,3 +1,4 @@
+import { isUserInActiveChristmasLobby } from '@/lib/bso/events/christmas2026/krampus.js';
 import { applyChristmasTripSpeedBonus } from '@/lib/bso/events/christmas2026/state.js';
 
 import { UserError } from '@oldschoolgg/toolkit';
@@ -15,6 +16,13 @@ export type DatabaseStoredActivityData = Omit<
 export default async function addSubTaskToActivityTask(taskToAdd: Omit<ActivityTaskData, 'finishDate' | 'id'>) {
 	const userIds: string[] =
 		'users' in taskToAdd && taskToAdd.users ? (taskToAdd.users as string[]) : [taskToAdd.userID];
+	if (taskToAdd.type !== 'BossEvent' && userIds.some(uid => isUserInActiveChristmasLobby(uid))) {
+		throw new UserError(
+			userIds.length > 1
+				? 'One or more users are currently waiting in an active Christmas boss lobby.'
+				: 'You are currently waiting in an active Christmas boss lobby. Leave the lobby before starting another trip.'
+		);
+	}
 	const existingActivities = await prisma.activity.count({
 		where: {
 			all_user_ids: {
@@ -37,7 +45,7 @@ export default async function addSubTaskToActivityTask(taskToAdd: Omit<ActivityT
 		duration: taskToAdd.duration,
 		users: userIds
 	};
-	applyChristmasTripSpeedBonus(speedCtx);
+	await applyChristmasTripSpeedBonus(speedCtx);
 	const duration = Math.floor(speedCtx.duration);
 	if (duration < 0) {
 		const error = new Error('Task has a negative duration');

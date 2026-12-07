@@ -1,3 +1,4 @@
+import { BSOItem } from '@/lib/bso/BSOItem.js';
 import { ASSIGNMENT_TRIP_COSTS, ASSIGNMENT_TRIP_ITEM, getActiveAssignment } from '@/lib/bso/commands/islandUpgrades.js';
 import { tearsOfGuthixIronmanReqs, tearsOfGuthixSkillReqs } from '@/lib/bso/commands/tearsOfGuthixCommand.js';
 import { isDoubleLootActive } from '@/lib/bso/doubleLoot.js';
@@ -342,6 +343,21 @@ const tripFinishEffects: TripFinishEffect[] = [
 						messages.push(
 							`<:smokey:1560872757007360020> Smokey did some walking around while you were on your trip and found you ${bonusLoot}.`
 						);
+					}
+					break;
+				}
+				case BSOItem.AURORA_SMOKEY:
+				case BSOItem.EMBER_SMOKEY: {
+					const variantName =
+						user.user.minion_equippedPet === BSOItem.AURORA_SMOKEY ? 'Aurora Smokey' : 'Ember Smokey';
+					for (let i = 0; i < minutes; i++) {
+						if (roll(375)) {
+							bonusLoot.add(MysteryBoxes.roll());
+						}
+					}
+					if (bonusLoot.length > 0) {
+						await user.statsBankUpdate('smokey_loot_bank', bonusLoot);
+						messages.push(`${variantName} soared ahead during your trip and found you ${bonusLoot}.`);
 					}
 					break;
 				}

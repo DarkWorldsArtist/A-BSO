@@ -187,6 +187,7 @@ export const ADVENT_DAYS: AdventDayDef[] = [
 			new Bank()
 				.add('Coal', 13)
 				.add(27_558, 1)
+				.add(BSOItem.CURSED_SLEIGH_BELL, 1)
 				.add('Untradeable mystery box', 15)
 				.add(23_516, 2)
 				.add(BSOItem.DAEMONHEIM_RESOURCE_CACHE, 3)

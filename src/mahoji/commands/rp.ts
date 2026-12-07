@@ -1,8 +1,9 @@
 import { codeBlock, dateFm } from '@oldschoolgg/discord';
 import { type GearSetupType, GearSetupTypes } from '@oldschoolgg/gear';
-import { sumArr, toTitleCase } from '@oldschoolgg/toolkit';
+import { sumArr, Time, toTitleCase } from '@oldschoolgg/toolkit';
 import { isValidDiscordSnowflake } from '@oldschoolgg/util';
 import { DiscordSnowflake } from '@sapphire/snowflake';
+import { Duration } from '@sapphire/time-utilities';
 import { Bank, type Item, type ItemBank } from 'oldschooljs';
 
 import { UserEventType, xp_gains_skill_enum } from '@/prisma/main/enums.js';
@@ -14,6 +15,7 @@ import { allCollectionLogsFlat, allDcSet } from '@/lib/data/Collections.js';
 import { GrandExchange } from '@/lib/grandExchange.js';
 import { unEquipAllCommand } from '@/lib/minions/functions/unequipAllCommand.js';
 import { unequipPet } from '@/lib/minions/functions/unequipPet.js';
+import { grantPatronTime } from '@/lib/patronTime.js';
 import { TeamLoot } from '@/lib/simulation/TeamLoot.js';
 import {
 	autocompleteStaffBestowRewards,
@@ -271,7 +273,7 @@ export const rpCommand = defineCommand({
 							name: 'tier',
 							description: 'The tier to give.',
 							required: true,
-							choices: choicesOf([1, 2, 3, 4, 5, 6])
+							choices: choicesOf([1, 2, 3, 4, 5, 6, 7])
 						},
 						{
 							type: 'String',
@@ -686,6 +688,19 @@ Date: ${dateFm(date)}`;
 				content: `${userToCheck.usernameOrMention}'s gear setups`,
 				files: [{ buffer: gearImage, name: 'gear.png' }]
 			};
+		}
+
+		if (options.player?.add_patron_time) {
+			if (!isAdmin) {
+				return rng.pick(gifs);
+			}
+			const { user, tier, time } = options.player.add_patron_time;
+			const durationMs = new Duration(time).offset;
+			if (!Number.isFinite(durationMs) || durationMs < Time.Second) {
+				return 'Invalid time duration. Example: `7d`, `1w`, `30d`.';
+			}
+			const targetUser = await mUserFetch(user.user.id);
+			return grantPatronTime(durationMs, tier + 1, targetUser, interaction);
 		}
 
 		// Unequip Items

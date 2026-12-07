@@ -111,7 +111,9 @@ export const discontinuedCustomPetsCL = resolveItems([
 	'Tasty',
 	'Night-mare',
 	'Ember',
-	'Caduceus'
+	'Caduceus',
+	'Aurora Smokey',
+	'Ember Smokey'
 ]);
 
 // Real all dc pets:

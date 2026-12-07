@@ -1,6 +1,10 @@
 import { isSuperUntradeable } from '@/lib/bso/bsoUtil.js';
+import { SMOKEY_GIFT_OPEN_BASE_RATE } from '@/lib/bso/events/christmas2026/constants.js';
+import { CHRISTMAS_DIALOGUE } from '@/lib/bso/events/christmas2026/dialogue.js';
+import { getChristmasState, isChristmasActive, recordSmokeyVariantDrop } from '@/lib/bso/events/christmas2026/state.js';
+import { rollGiftSmokeyBonus } from '@/lib/bso/events/christmas2026/tables.js';
 
-import { miniID, truncateString } from '@oldschoolgg/toolkit';
+import { Events, miniID, truncateString } from '@oldschoolgg/toolkit';
 import { Bank, type ItemBank } from 'oldschooljs';
 
 import { GiftBoxStatus } from '@/prisma/main.js';
@@ -156,13 +160,32 @@ ${truncateString(giftsOwnedButNotOpened.map(g => `${g.name ? `${g.name} (${g.id}
 				items: loot,
 				collectionLog: gift.is_grinch_box
 			});
+			let bonusContent = 'You opened the gift box!';
+			if (gift.is_grinch_box && gift.name?.startsWith('Xmas Gift:') && isChristmasActive(getChristmasState())) {
+				const smokeyRes = rollGiftSmokeyBonus(user, SMOKEY_GIFT_OPEN_BASE_RATE);
+				if (smokeyRes) {
+					const smokeyBank = new Bank().add(smokeyRes.itemId, 1);
+					await user.addItemsToBank({ items: smokeyBank, collectionLog: true });
+					loot.add(smokeyBank);
+					await recordSmokeyVariantDrop(smokeyRes.variant, user.id, true);
+					const serverMsg =
+						smokeyRes.variant === 'ember'
+							? CHRISTMAS_DIALOGUE.chaseDrops.emberSmokeyGiftServer(user.badgedUsername)
+							: CHRISTMAS_DIALOGUE.chaseDrops.smokeyGiftServer(user.badgedUsername);
+					globalClient.emit(Events.ServerNotification, serverMsg);
+					bonusContent =
+						smokeyRes.variant === 'ember'
+							? CHRISTMAS_DIALOGUE.chaseDrops.emberSmokeyGiftOpenMessage
+							: `You opened the gift box and found **${smokeyRes.itemName}** inside!`;
+				}
+			}
 			const image = await makeBankImage({
 				bank: loot,
 				title: gift.name ?? 'Gift Box',
 				background: 33
 			});
 			return {
-				content: 'You opened the gift box!',
+				content: bonusContent,
 				files: [image]
 			};
 		}

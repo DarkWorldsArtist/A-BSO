@@ -1,3 +1,5 @@
+import { isUserInActiveChristmasLobby } from '@/lib/bso/events/christmas2026/krampus.js';
+
 import { ApplicationCommandType, InteractionType } from '@oldschoolgg/discord';
 import type { IChatInputCommandInteraction } from '@oldschoolgg/schemas';
 import { DiscordSnowflake } from '@sapphire/snowflake';
@@ -276,7 +278,7 @@ export async function processNextQueuedTrip(userID: string, channelId: string): 
 	const perkTier = await user.fetchPerkTier();
 	if (perkTier < PerkTier.Four) return false;
 
-	if (await user.minionIsBusy()) return false;
+	if ((await user.minionIsBusy()) || isUserInActiveChristmasLobby(userID)) return false;
 
 	const nextTrip = await prisma.queuedTrip.findFirst({
 		where: { user_id: userID },

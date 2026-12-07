@@ -1,3 +1,4 @@
+import { BSOItem } from '@/lib/bso/BSOItem.js';
 import { bsoShortNameMap } from '@/lib/bso/bsoShortNameMap.js';
 
 import { existsSync } from 'node:fs';
@@ -250,6 +251,7 @@ class BankImageTask {
 	public easterEffect: Image | null = null;
 	public radiantEffect: Image | null = null;
 	public octoBubblesEffect: Image | null = null;
+	public auroraEffect: Image | null = null;
 
 	public effects: Map<number, Image> = new Map();
 
@@ -269,13 +271,33 @@ class BankImageTask {
 		this.radiantEffect = await loadImage(await fs.readFile('./src/lib/resources/images/shiny-glow.png'));
 		this.wubblesEffect = await loadImage(await fs.readFile('./src/lib/resources/images/wubbles-glow.png'));
 		this.octoBubblesEffect = await loadImage(await fs.readFile('./src/lib/resources/images/octo-bubbles.png'));
+		this.auroraEffect = await loadImage(await fs.readFile('./src/lib/resources/images/aurora-glow.png'));
 		const coolItemEffects: [number, Image][] = [
 			[itemID('Monkey egg'), this.bananaEffect!],
 			[itemID('Dragon egg'), this.redEffect!],
 			[itemID('Eagle egg'), this.easterEffect],
 			[itemID('Hoppy'), this.easterEffect],
 			[itemID('Seer'), this.whiteEffect!],
-			[itemID('Octo'), this.octoBubblesEffect!]
+			[itemID('Octo'), this.octoBubblesEffect!],
+			[BSOItem.AURORA_SMOKEY, this.auroraEffect!],
+			[BSOItem.OVERCHARGED_SLEIGHER_HELM, this.auroraEffect!],
+			[BSOItem.OVERCHARGED_SLEIGHER_BREASTPLATE, this.auroraEffect!],
+			[BSOItem.OVERCHARGED_SLEIGHER_PLATELEGS, this.auroraEffect!],
+			[BSOItem.OVERCHARGED_SLEIGHER_BRACERS, this.auroraEffect!],
+			[BSOItem.OVERCHARGED_SLEIGHER_BOOTS, this.auroraEffect!],
+			[BSOItem.EMBER_SMOKEY, this.redEffect!],
+			[BSOItem.EMBER_FEATHER, this.redEffect!],
+			[BSOItem.EMBER_SANTA_HAT, this.redEffect!],
+			[BSOItem.BOTTOMLESS_COAL_BOX, this.redEffect!],
+			[BSOItem.AURORA_FEATHER, this.radiantEffect!],
+			[BSOItem.OVERCHARGED_CHRISTMAS_SCYTHE, this.radiantEffect!],
+			[BSOItem.CHIME_OF_THE_NORTH_STAR, this.radiantEffect!],
+			[BSOItem.GILDED_DASHERS_ORNAMENT, this.radiantEffect!],
+			[BSOItem.GILDED_SMOKEYS_ORNAMENT, this.radiantEffect!],
+			[BSOItem.GILDED_SCROOGES_ORNAMENT, this.radiantEffect!],
+			[BSOItem.GILDED_KRAMPUS_BANE_ORNAMENT, this.radiantEffect!],
+			[BSOItem.NORTH_STAR_ORNAMENT, this.radiantEffect!],
+			[BSOItem.STAR_OF_THE_TREE, this.radiantEffect!]
 		];
 
 		for (const [itemId, itemEffect] of coolItemEffects) {

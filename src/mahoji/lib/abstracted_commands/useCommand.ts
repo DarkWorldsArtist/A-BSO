@@ -1,7 +1,9 @@
+import { BSOItem } from '@/lib/bso/BSOItem.js';
 import { scriptImageGenerator } from '@/lib/bso/canvas/scriptImages.js';
 import { getTier, isCategoryMaintained } from '@/lib/bso/commands/islandUpgrades.js';
 import { addToDoubleLootTimer, addToDoubleXpTimer } from '@/lib/bso/doubleLoot.js';
 import { allDyes, dyedItems } from '@/lib/bso/dyedItems.js';
+import { recordSmokeyVariantDrop } from '@/lib/bso/events/christmas2026/state.js';
 import { mysteriousStepData } from '@/lib/bso/mysteryTrail.js';
 import { divinationEnergies } from '@/lib/bso/skills/divination.js';
 
@@ -719,6 +721,38 @@ usables.push({
 			content: `You crushed an **Archon relic**! A **${presentation.name}** has emerged from the void and awaits battle.`,
 			components: [makeArchonButton(tier)]
 		};
+	}
+});
+
+usables.push({
+	items: [Items.getOrThrow(BSOItem.AURORA_FEATHER), Items.getOrThrow('Smokey')],
+	run: async (user: MUser) => {
+		const cost = new Bank().add(BSOItem.AURORA_FEATHER, 1).add('Smokey', 1);
+		const loot = new Bank().add(BSOItem.AURORA_SMOKEY, 1);
+		await user.transactItems({
+			collectionLog: true,
+			filterLoot: false,
+			itemsToAdd: loot,
+			itemsToRemove: cost
+		});
+		await recordSmokeyVariantDrop('aurora', user.id, false);
+		return 'You infused Smokey with the Aurora feather, transforming them into **Aurora Smokey**!';
+	}
+});
+
+usables.push({
+	items: [Items.getOrThrow(BSOItem.EMBER_FEATHER), Items.getOrThrow('Smokey')],
+	run: async (user: MUser) => {
+		const cost = new Bank().add(BSOItem.EMBER_FEATHER, 1).add('Smokey', 1);
+		const loot = new Bank().add(BSOItem.EMBER_SMOKEY, 1);
+		await user.transactItems({
+			collectionLog: true,
+			filterLoot: false,
+			itemsToAdd: loot,
+			itemsToRemove: cost
+		});
+		await recordSmokeyVariantDrop('ember', user.id, false);
+		return 'You infused Smokey with the Ember feather, transforming them into **Ember Smokey**!';
 	}
 });
 

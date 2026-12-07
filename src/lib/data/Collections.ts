@@ -1,5 +1,6 @@
 import { OSB_VIRTUS_IDS } from '@/lib/bso/bsoConstants.js';
 import {
+	allChristmasEvent2026Items,
 	birthdayCL,
 	christmasCL,
 	easterCL,
@@ -51,6 +52,7 @@ import { cookingCL, craftingCL, creatablesCL, herbloreCL } from '@/lib/bso/colle
 import { discontinuedDyes, dyedItems } from '@/lib/bso/dyedItems.js';
 import { EBSOMonster } from '@/lib/bso/EBSOMonster.js';
 import { ElderClueTable } from '@/lib/bso/elderClue.js';
+import { filterHiddenChristmas2026CLItems } from '@/lib/bso/events/christmas2026/state.js';
 import { GrandmasterClueTable } from '@/lib/bso/grandmasterClue.js';
 import { keyCrates } from '@/lib/bso/keyCrates.js';
 import { kibbleCL } from '@/lib/bso/kibble.js';
@@ -1762,6 +1764,11 @@ export const allCollectionLogs: ICollection = {
 				items: christmasCL,
 				counts: false
 			},
+			'Christmas 2026': {
+				alias: ['christmas 2026', 'xmas 2026', 'xmas2026', 'christmas2026', 'krampus'],
+				items: allChristmasEvent2026Items,
+				counts: false
+			},
 			Easter: {
 				alias: ['easter', 'easter2022', 'easter2023', 'easter2025', 'easter2026'],
 				items: easterCL,
@@ -1904,7 +1911,8 @@ function getLeftList(userBank: Bank, checkCategory: string, allItems = false, re
 						? new Set([...attributes.items, ...attributes.allItems])
 						: new Set<number>(attributes.items);
 				if (removeCoins) items.delete(EItem.COINS);
-				const [totalCl, userAmount] = getUserClData(userBank, items);
+				const filteredItems = filterHiddenChristmas2026CLItems(items, userBank);
+				const [totalCl, userAmount] = getUserClData(userBank, filteredItems);
 				leftList[activityName] =
 					userAmount === 0 ? 'not_started' : userAmount === totalCl ? 'completed' : 'started';
 			}
@@ -1948,27 +1956,16 @@ export async function getTotalCl(user: MUser, logType: CLType, userStats: MUserS
 	return result;
 }
 
-export function getCollectionItems(
-	collection: string,
-	allItems: boolean,
-	removeCoins: boolean,
-	returnResolvedCl: boolean
-): { resolvedCl: string; items: Set<number> };
-export function getCollectionItems(collection: string, allItems?: boolean, removeCoins?: boolean): Set<number>;
-export function getCollectionItems(
+function getRawCollectionItems(
 	collection: string,
 	allItems = false,
-	removeCoins = false,
-	returnResolvedCl?: boolean
-): { resolvedCl: string; items: Set<number> } | Set<number> {
-	const returnValue = (clName: string, items: Set<number>) => {
-		return returnResolvedCl !== undefined ? { resolvedCl: clName.toLowerCase(), items } : items;
-	};
+	removeCoins = false
+): { clName: string; items: Set<number> } {
 	if (collection === 'overall+') {
-		return returnValue(collection, overallPlusItems);
+		return { clName: collection, items: overallPlusItems };
 	}
 	if (['overall', 'all'].some(s => stringMatches(collection, s))) {
-		return returnValue('overall', allCLItemsFiltered);
+		return { clName: 'overall', items: allCLItemsFiltered };
 	}
 
 	let _items: Set<number> = new Set();
@@ -2006,7 +2003,25 @@ export function getCollectionItems(
 		}
 	}
 	if (removeCoins && _items.has(EItem.COINS)) _items.delete(EItem.COINS);
-	return returnValue(_clName, _items);
+	return { clName: _clName, items: _items };
+}
+
+export function getCollectionItems(
+	collection: string,
+	allItems: boolean,
+	removeCoins: boolean,
+	returnResolvedCl: boolean
+): { resolvedCl: string; items: Set<number> };
+export function getCollectionItems(collection: string, allItems?: boolean, removeCoins?: boolean): Set<number>;
+export function getCollectionItems(
+	collection: string,
+	allItems = false,
+	removeCoins = false,
+	returnResolvedCl?: boolean
+): { resolvedCl: string; items: Set<number> } | Set<number> {
+	const { clName, items } = getRawCollectionItems(collection, allItems, removeCoins);
+	const filtered = filterHiddenChristmas2026CLItems(items);
+	return returnResolvedCl !== undefined ? { resolvedCl: clName.toLowerCase(), items: filtered } : filtered;
 }
 
 function getUserClData(userBank: Bank, clItems: Set<number>): [number, number] {
@@ -2039,7 +2054,10 @@ export async function getCollection(options: {
 
 	const userStats = await user.fetchMStats();
 	const userCheckBank = getBank(user, logType, userStats);
-	let clItems = getCollectionItems(search, allItems, logType === 'sacrifice');
+	let clItems = filterHiddenChristmas2026CLItems(
+		getRawCollectionItems(search, allItems, logType === 'sacrifice').items,
+		userCheckBank
+	);
 
 	if (clItems.size >= 500) {
 		flags.missing = 'missing';

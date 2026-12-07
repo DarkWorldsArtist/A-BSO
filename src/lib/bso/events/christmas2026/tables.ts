@@ -1,7 +1,12 @@
 import { BSOItem } from '@/lib/bso/BSOItem.js';
+import { clAdjustedDroprate } from '@/lib/bso/bsoUtil.js';
 import { FESTIVE_EATABLES, ORNAMENT_LIST, SLEIGHER_ARMOUR_IDS } from '@/lib/bso/events/christmas2026/constants.js';
+import { CHRISTMAS_DIALOGUE } from '@/lib/bso/events/christmas2026/dialogue.js';
+import { recordSmokeyVariantDrop } from '@/lib/bso/events/christmas2026/state.js';
 
-import { Bank, Items, LootTable } from 'oldschooljs';
+import { Events } from '@oldschoolgg/toolkit';
+import { randInt, roll } from 'node-rng';
+import { Bank, Items, itemID, LootTable } from 'oldschooljs';
 
 import type { UnifiedOpenable } from '@/lib/openables.js';
 
@@ -117,6 +122,7 @@ export const MisfitPresentTable = new LootTable()
 	.add(discontinuedChristmasUniquesTable, 1, 4);
 
 export const FestiveWorkshopCrateTable = new LootTable()
+	.tertiary(1750, 'Smokey')
 	.tertiary(60, discontinuedChristmasRaresTable)
 	.tertiary(35, BSOItem.CRACKED_SLEIGH_BELL)
 	.add(BSOItem.MISFIT_PRESENT, [1, 3], 10)
@@ -130,26 +136,176 @@ export const FestiveWorkshopCrateTable = new LootTable()
 	.add('Christmas cracker', 1, 2)
 	.add(discontinuedChristmasUniquesTable, 1, 4);
 
+export const AntiSantaCoalBoxTable = new LootTable()
+	.tertiary(1200, 'Smokey')
+	.tertiary(400, BSOItem.EMBER_FEATHER)
+	.tertiary(12, BSOItem.FROSTFIRE_CORE)
+	.tertiary(45, 'Christmas dye')
+	.tertiary(30, BSOItem.CRACKED_SLEIGH_BELL)
+	.add(BSOItem.MISFIT_PRESENT, [1, 3], 12)
+	.add('Coal', [150, 400], 10)
+	.add('Tradeable mystery box', [2, 4], 8)
+	.add('Untradeable mystery box', [2, 4], 8)
+	.add('Equippable mystery box', [1, 2], 4)
+	.add(BSOItem.WRAPPED_PARCEL, [1, 2], 5)
+	.add('Reward casket (elite)', [1, 2], 4)
+	.add(23_516, 1, 4)
+	.add(22_320, 1, 2)
+	.add(BSOItem.TREE_BAUBLE, [8, 16], 8);
+
+export const StuffedChristmasStockingTable = new LootTable()
+	.tertiary(1500, 'Smokey')
+	.tertiary(18, BSOItem.FROSTFIRE_CORE)
+	.tertiary(20, BSOItem.CRACKED_SLEIGH_BELL)
+	.tertiary(75, 'Christmas dye')
+	.tertiary(120, 'Holiday Mystery Box')
+	.add('Coal', [25, 100], 24)
+	.add(BSOItem.TREE_BAUBLE, [10, 25], 18)
+	.add(krampusFeastTable, [2, 4], 16)
+	.add(BSOItem.MISFIT_PRESENT, [1, 2], 16)
+	.add(BSOItem.WRAPPED_PARCEL, 1, 8)
+	.add('Tradeable mystery box', [1, 3], 7)
+	.add('Untradeable mystery box', [1, 3], 7)
+	.add('Pet Mystery Box', 1, 2);
+
+export interface SmokeyRollResult {
+	itemId: number;
+	itemName: string;
+	variant: 'aurora' | 'ember' | null;
+}
+
+export function rollSmokeyWithShinyVariant(user: MUser, preferVariant: 'aurora' | 'ember'): SmokeyRollResult {
+	const shinyDenom = user.cl.has(itemID('Smokey')) ? 4 : 10;
+	if (roll(shinyDenom)) {
+		if (preferVariant === 'aurora') {
+			return {
+				itemId: BSOItem.AURORA_SMOKEY,
+				itemName: 'Aurora Smokey',
+				variant: 'aurora'
+			};
+		}
+		return {
+			itemId: BSOItem.EMBER_SMOKEY,
+			itemName: 'Ember Smokey',
+			variant: 'ember'
+		};
+	}
+	return {
+		itemId: itemID('Smokey'),
+		itemName: 'Smokey',
+		variant: null
+	};
+}
+
+async function resolveOpenableSmokeyVariants({
+	bank,
+	user,
+	preferVariant,
+	simulated = false
+}: {
+	bank: Bank;
+	user: MUser;
+	preferVariant: 'aurora' | 'ember';
+	simulated?: boolean;
+}): Promise<'aurora' | 'ember' | null> {
+	const smokeyId = itemID('Smokey');
+	const count = bank.amount(smokeyId);
+	if (count <= 0) return null;
+
+	let rolledVariant: 'aurora' | 'ember' | null = null;
+	bank.remove(smokeyId, count);
+	for (let i = 0; i < count; i++) {
+		const res = rollSmokeyWithShinyVariant(user, preferVariant);
+		bank.add(res.itemId, 1);
+		if (res.variant) {
+			rolledVariant = res.variant;
+			if (!simulated) {
+				await recordSmokeyVariantDrop(res.variant, user.id, true);
+				const msg =
+					res.variant === 'aurora'
+						? CHRISTMAS_DIALOGUE.chaseDrops.auroraSmokey(user.badgedUsername)
+						: CHRISTMAS_DIALOGUE.chaseDrops.emberSmokey(user.badgedUsername);
+				globalClient.emit(Events.ServerNotification, msg);
+			}
+		}
+	}
+	return rolledVariant;
+}
+
 export const christmas2026Openables: UnifiedOpenable[] = [
 	{
 		name: 'Misfit present',
 		id: BSOItem.MISFIT_PRESENT,
 		openedItem: Items.getOrThrow(BSOItem.MISFIT_PRESENT),
 		aliases: ['misfit present', 'misfit box', 'misfit'],
-		output: async ({ quantity }) => ({
-			bank: MisfitPresentTable.roll(quantity * 2)
-		}),
-		allItems: MisfitPresentTable.allItems
+		output: async ({ quantity, user, simulated }) => {
+			const bank = MisfitPresentTable.roll(quantity * 2);
+			const variant = await resolveOpenableSmokeyVariants({ bank, user, preferVariant: 'aurora', simulated });
+			const message =
+				variant === 'aurora'
+					? CHRISTMAS_DIALOGUE.chaseDrops.auroraSmokeyOpenableMessage
+					: variant === 'ember'
+						? CHRISTMAS_DIALOGUE.chaseDrops.emberSmokeyOpenableMessage
+						: undefined;
+			return { bank, message };
+		},
+		allItems: [...MisfitPresentTable.allItems, BSOItem.AURORA_SMOKEY]
 	},
 	{
 		name: 'Festive workshop crate',
 		id: BSOItem.FESTIVE_WORKSHOP_CRATE,
 		openedItem: Items.getOrThrow(BSOItem.FESTIVE_WORKSHOP_CRATE),
 		aliases: ['festive workshop crate', 'workshop crate'],
-		output: async ({ quantity }) => ({
-			bank: FestiveWorkshopCrateTable.roll(quantity)
-		}),
-		allItems: FestiveWorkshopCrateTable.allItems
+		output: async ({ quantity, user, simulated }) => {
+			const bank = FestiveWorkshopCrateTable.roll(quantity);
+			const variant = await resolveOpenableSmokeyVariants({ bank, user, preferVariant: 'aurora', simulated });
+			const message =
+				variant === 'aurora'
+					? CHRISTMAS_DIALOGUE.chaseDrops.auroraSmokeyOpenableMessage
+					: variant === 'ember'
+						? CHRISTMAS_DIALOGUE.chaseDrops.emberSmokeyOpenableMessage
+						: undefined;
+			return { bank, message };
+		},
+		allItems: [...FestiveWorkshopCrateTable.allItems, BSOItem.AURORA_SMOKEY]
+	},
+	{
+		name: "Anti-Santa's coal box",
+		id: BSOItem.ANTI_SANTAS_COAL_BOX,
+		openedItem: Items.getOrThrow(BSOItem.ANTI_SANTAS_COAL_BOX),
+		aliases: ['antisantas coal box', 'anti-santas coal box', 'coal box', 'anti santa coal box'],
+		output: async ({ quantity, user, simulated }) => {
+			const bank = AntiSantaCoalBoxTable.roll(quantity);
+			const variant = await resolveOpenableSmokeyVariants({ bank, user, preferVariant: 'ember', simulated });
+			const message =
+				variant === 'aurora'
+					? CHRISTMAS_DIALOGUE.chaseDrops.auroraSmokeyOpenableMessage
+					: variant === 'ember'
+						? CHRISTMAS_DIALOGUE.chaseDrops.emberSmokeyOpenableMessage
+						: undefined;
+			return { bank, message };
+		},
+		allItems: [...AntiSantaCoalBoxTable.allItems, BSOItem.EMBER_SMOKEY]
+	},
+	{
+		name: 'Stuffed christmas stocking',
+		id: BSOItem.STUFFED_CHRISTMAS_STOCKING,
+		openedItem: Items.getOrThrow(BSOItem.STUFFED_CHRISTMAS_STOCKING),
+		aliases: ['stuffed christmas stocking', 'stuffed stocking', 'xmas stocking'],
+		output: async ({ quantity, user, simulated }) => {
+			const bank = StuffedChristmasStockingTable.roll(quantity);
+			const variant = await resolveOpenableSmokeyVariants({ bank, user, preferVariant: 'ember', simulated });
+			let message: string | undefined;
+			if (variant === 'aurora') {
+				message = CHRISTMAS_DIALOGUE.chaseDrops.auroraSmokeyOpenableMessage;
+			} else if (variant === 'ember') {
+				message = CHRISTMAS_DIALOGUE.chaseDrops.emberSmokeyOpenableMessage;
+			} else if (bank.amount('Coal') > 0 && bank.length === 1) {
+				message = 'Anti-Santa stuffed your stocking full of Coal. Better luck next pull.';
+			}
+			return { bank, message };
+		},
+		allItems: [...StuffedChristmasStockingTable.allItems, BSOItem.EMBER_SMOKEY]
 	}
 ];
 
@@ -185,6 +341,7 @@ const giftClassicHatsTable = new LootTable()
 
 const giftJackpotHatsTable = new LootTable()
 	.add(BSOItem.AURORA_SANTA_HAT, 1, 2)
+	.add(BSOItem.EMBER_SANTA_HAT, 1, 1)
 	.add('Black santa hat', 1, 2)
 	.add('Inverted santa hat', 1, 2)
 	.add('BSO santa hat', 1, 2)
@@ -277,12 +434,61 @@ export const scroogeBonusPvMLootTable = new LootTable()
 	.add('Reward casket (hard)', 1, 2)
 	.add('Reward casket (elite)', 1, 1);
 
+export const gildedScroogeBonusPvMLootTable = new LootTable()
+	.add(BSOItem.TREE_BAUBLE, [4, 8], 7)
+	.add(BSOItem.MISFIT_PRESENT, [1, 2], 5)
+	.add(BSOItem.FESTIVE_WORKSHOP_CRATE, 1, 3)
+	.add('Reward casket (elite)', 1, 3)
+	.add('Reward casket (master)', 1, 2)
+	.add(BSOItem.CRACKED_SLEIGH_BELL, 1, 1);
+
 export const smokeyBonusBoxTable = new LootTable()
 	.add(BSOItem.MISFIT_PRESENT, 1, 6)
 	.add('Tradeable mystery box', 1, 3)
 	.add('Untradeable mystery box', 1, 3)
 	.add('Clothing Mystery Box', 1, 2);
 
+const christmasPartyRoomCommonPool = new LootTable()
+	.add(BSOItem.MISFIT_PRESENT, [2, 4], 10)
+	.add(BSOItem.FESTIVE_WORKSHOP_CRATE, [1, 2], 7)
+	.add(BSOItem.FROSTFIRE_CORE, 1, 5)
+	.add(BSOItem.CRACKED_SLEIGH_BELL, 1, 4)
+	.add('Tradeable mystery box', [3, 6], 7)
+	.add('Untradeable mystery box', [3, 6], 7)
+	.add('Equippable mystery box', [1, 3], 5)
+	.add('Christmas cracker', [1, 2], 4)
+	.add(BSOItem.WRAPPED_PARCEL, [2, 4], 5);
+
+const christmasPartyRoomJackpotPool = new LootTable()
+	.add('Holiday Mystery Box', 1, 4)
+	.add('Pet Mystery Box', 1, 4)
+	.add('Christmas dye', 1, 3)
+	.add(BSOItem.AURORA_SANTA_HAT, 1, 1)
+	.add(BSOItem.EMBER_SANTA_HAT, 1, 1)
+	.add('Smokey', 1, 1);
+
+export function rollChristmasPartyRoomWavePrizes(waves = 3, prizesPerWave = 6): Bank[][] {
+	const result: Bank[][] = [];
+	for (let w = 0; w < waves; w++) {
+		const wave: Bank[] = [];
+		for (let p = 0; p < prizesPerWave; p++) {
+			if (p === 0 && (w === waves - 1 || randInt(1, 3) === 1)) {
+				wave.push(christmasPartyRoomJackpotPool.roll(1));
+			} else {
+				wave.push(christmasPartyRoomCommonPool.roll(1));
+			}
+		}
+		result.push(wave);
+	}
+	return result;
+}
+
 export function isSleigherPiece(itemId: number): boolean {
 	return SLEIGHER_ARMOUR_IDS.includes(itemId);
+}
+
+export function rollGiftSmokeyBonus(user: MUser, rate: number): SmokeyRollResult | null {
+	const adjRate = clAdjustedDroprate(user, 'Smokey', rate, 1.5);
+	if (!roll(adjRate)) return null;
+	return rollSmokeyWithShinyVariant(user, 'ember');
 }

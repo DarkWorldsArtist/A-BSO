@@ -102,6 +102,7 @@ export interface OpenArgs {
 	self: UnifiedOpenable;
 	totalLeaguesPoints: number;
 	rng: RNGProvider;
+	simulated?: boolean;
 }
 
 export interface UnifiedOpenable {
@@ -687,13 +688,15 @@ export function getOpenableLoot({
 	quantity,
 	user,
 	totalLeaguesPoints,
-	rng
+	rng,
+	simulated
 }: {
 	openable: UnifiedOpenable;
 	quantity: number;
 	user: MUser;
 	totalLeaguesPoints: number;
 	rng: RNGProvider;
+	simulated?: boolean;
 }) {
 	return openable.output instanceof LootTable
 		? {
@@ -702,5 +705,5 @@ export function getOpenableLoot({
 				}),
 				message: null
 			}
-		: openable.output({ user, self: openable, quantity, totalLeaguesPoints, rng });
+		: openable.output({ user, self: openable, quantity, totalLeaguesPoints, rng, simulated });
 }
