@@ -711,34 +711,48 @@ export async function handleKrampusBossFinish(data: NewBossOptions): Promise<voi
 	});
 
 	const header = CHRISTMAS_DIALOGUE.krampusDefeatedHeader(meta.bossName, data.users.length, meta.enraged);
-	const uniqueBlock = uniqueHighlights.length > 0 ? `\n\n**Unique Drops:**\n${uniqueHighlights.join('\n')}` : '';
-	const chaseBlock = chaseAnnouncements.length > 0 ? `\n\n${chaseAnnouncements.join('\n')}` : '';
-	const footerBlock = `${uniqueBlock}${chaseBlock}`;
-
-	const maxSummaryChars = Math.max(400, 1920 - header.length - footerBlock.length);
-	const displayLines: string[] = [];
-	let usedChars = 0;
-	let displayedCount = 0;
-	for (const line of summaryLines) {
-		if (displayedCount >= 18 || usedChars + line.length + 1 > maxSummaryChars) break;
-		displayLines.push(line);
-		usedChars += line.length + 1;
-		displayedCount += 1;
+	const allLines: string[] = [header, ...summaryLines];
+	if (uniqueHighlights.length > 0) {
+		allLines.push('', '**Unique Drops:**', ...uniqueHighlights);
 	}
-	if (displayedCount < summaryLines.length) {
-		const extraMentions = data.users
-			.slice(displayedCount)
-			.map(id => userMention(id))
-			.join(', ');
-		displayLines.push(`...and ${extraMentions} received loot in their banks.`);
+	if (chaseAnnouncements.length > 0) {
+		allLines.push('', ...chaseAnnouncements);
 	}
 
-	await globalClient
-		.sendMessage(data.channelId, {
-			content: `${header}\n${displayLines.join('\n')}${footerBlock}`.slice(0, 1980),
-			allowedMentions: { users: data.users.slice(0, 100) }
-		})
-		.catch(noOp);
+	const MAX_MESSAGE_LENGTH = 1980;
+	const chunks: string[] = [];
+	let currentChunk = '';
+	for (const rawLine of allLines) {
+		const line = rawLine.length > MAX_MESSAGE_LENGTH ? `${rawLine.slice(0, MAX_MESSAGE_LENGTH - 3)}...` : rawLine;
+		if (!currentChunk) {
+			currentChunk = line;
+		} else if (currentChunk.length + 1 + line.length <= MAX_MESSAGE_LENGTH) {
+			currentChunk += `\n${line}`;
+		} else {
+			chunks.push(currentChunk);
+			currentChunk = line;
+		}
+	}
+	if (currentChunk) {
+		chunks.push(currentChunk);
+	}
+
+	const allowedUserSet = new Set(data.users);
+	for (const chunk of chunks) {
+		const mentionedUsers = new Set<string>();
+		for (const match of chunk.matchAll(/<@(\d+)>/g)) {
+			const id = match[1];
+			if (allowedUserSet.has(id)) {
+				mentionedUsers.add(id);
+			}
+		}
+		await globalClient
+			.sendMessage(data.channelId, {
+				content: chunk,
+				allowedMentions: { users: Array.from(mentionedUsers).slice(0, 100) }
+			})
+			.catch(noOp);
+	}
 
 	for (const line of chaseAnnouncements) {
 		globalClient.emit(Events.ServerNotification, line);
