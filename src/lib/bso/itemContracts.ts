@@ -15,6 +15,7 @@ import { Emoji, formatOrdinal } from '@oldschoolgg/toolkit';
 import { randArrItem } from 'node-rng';
 import { Bank, type ItemBank, Items, LootTable, resolveItems } from 'oldschooljs';
 
+import { flagSuspiciousBondEconomyActivity } from '@/lib/bonds.js';
 import { BitField } from '@/lib/constants.js';
 import { allPetIDs } from '@/lib/data/CollectionsExport.js';
 import { allOpenablesIDs } from '@/lib/openables.js';
@@ -212,6 +213,17 @@ async function donateICHandler(interaction: MInteraction): CommandResponse {
 	const user = await mUserFetch(userID);
 	const donator = await mUserFetch(interaction.userId);
 
+	const [userRestriction, donatorRestriction] = await Promise.all([
+		Cache.getUserRestriction(user.id),
+		Cache.getUserRestriction(donator.id)
+	]);
+	if (userRestriction?.economy_locked || donatorRestriction?.economy_locked) {
+		return {
+			content: 'One of you is currently restricted from trading. Please contact support.',
+			ephemeral: true
+		};
+	}
+
 	const errorStr = await icDonateValidation(user, donator);
 	if (typeof errorStr === 'string') return { content: errorStr, ephemeral: true };
 
@@ -234,6 +246,17 @@ async function donateICHandler(interaction: MInteraction): CommandResponse {
 		if (!tradeResult.success) {
 			return { content: tradeResult.message };
 		}
+		await prisma.economyTransaction.create({
+			data: {
+				guild_id: interaction.guildId ? BigInt(interaction.guildId) : null,
+				sender: BigInt(donator.id),
+				recipient: BigInt(user.id),
+				items_sent: cost.toJSON(),
+				items_received: {},
+				type: 'gift'
+			}
+		});
+		await flagSuspiciousBondEconomyActivity(donator.id, user.id, 'ic_donate', cost.toString());
 		await donator.statsBankUpdate('ic_donations_given_bank', cost);
 		await user.statsBankUpdate('ic_donations_received_bank', cost);
 		const handInResult = await handInContract(interaction, user, { skipConfirmation: true });

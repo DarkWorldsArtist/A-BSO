@@ -9,6 +9,7 @@ import { globalConfig, PerkTier } from '@/lib/constants.js';
 import killableMonsters from '@/lib/minions/data/killableMonsters/index.js';
 import { Fishing } from '@/lib/skilling/skills/fishing/fishing.js';
 import { OSInteraction } from '@/lib/structures/OSInteraction.js';
+import { queuedTripStorage } from '@/lib/util/queuedTripContext.js';
 import { repeatTrip, taskCanBeRepeated } from '@/lib/util/repeatStoredTrip.js';
 
 export const DAILY_QUEUE_CAP = 4;
@@ -329,7 +330,9 @@ export async function processNextQueuedTrip(userID: string, channelId: string): 
 	});
 
 	try {
-		const response = await repeatTrip(user, interaction, activityObj, { ignoreUserIsBusy: true });
+		const response = await queuedTripStorage.run(true, () =>
+			repeatTrip(user, interaction, activityObj, { ignoreUserIsBusy: true })
+		);
 		const isBusyNow = await user.minionIsBusy();
 
 		if (isBusyNow) {

@@ -14,6 +14,7 @@ import { giveawayCache } from '@/lib/cache.js';
 import type { ClueTier } from '@/lib/clues/clueTiers.js';
 import { BitField } from '@/lib/constants.js';
 import { InteractionID } from '@/lib/InteractionID.js';
+import { handleInteractiveEventButton } from '@/lib/interactiveEvent.js';
 import { toggleAutoRummage } from '@/lib/minions/data/valeTotems.js';
 import { type RunCommandArgs, runCommand } from '@/lib/settings/settings.js';
 import { Farming } from '@/lib/skilling/skills/farming/index.js';
@@ -289,6 +290,7 @@ async function globalButtonInteractionHandler({
 	}
 
 	const user = interaction.user;
+	if (id.startsWith('RE_')) return handleInteractiveEventButton(user, id);
 	if (id.includes(InteractionID.Commands.RepeatTrip)) return repeatTripHandler(user, id, interaction);
 	if (id.includes(InteractionID.Commands.QueueTrip)) return queueTripHandler(user, id, interaction);
 

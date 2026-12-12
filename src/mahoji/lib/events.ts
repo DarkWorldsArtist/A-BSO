@@ -7,10 +7,12 @@ import { TimerManager } from '@sapphire/timer-manager';
 
 import { bulkUpdateCommands } from '@/discord/utils.js';
 import { Channel, globalConfig, META_CONSTANTS } from '@/lib/constants.js';
+import { startInternalRpcServer } from '@/lib/internalRpc.js';
 import { initTickers } from '@/lib/tickers.js';
 import { syncApplicationEmojis } from '@/lib/util/applicationEmojis.js';
 
 export const onStartup = async () => {
+	startInternalRpcServer();
 	await Promise.all([syncDoubleLoot(), syncDoubleXP(), syncApplicationEmojis(), refundPendingPartyRooms()]);
 	syncSlayerMaskLeaderboardCache();
 	await syncPrescence();
