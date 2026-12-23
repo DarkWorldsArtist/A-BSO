@@ -18,6 +18,7 @@ import { divinationEnergies, memoryHarvestTypes } from '@/lib/bso/skills/divinat
 
 import { ButtonBuilder, ButtonStyle, idToUnixTs } from '@oldschoolgg/discord';
 import { objectValues, Time } from '@oldschoolgg/toolkit';
+import { isValidDiscordSnowflake } from '@oldschoolgg/util';
 import { Items } from 'oldschooljs';
 
 import { activity_type_enum } from '@/prisma/main/enums.js';
@@ -101,6 +102,7 @@ import type {
 	WoodcuttingActivityTaskOptions,
 	ZalcanoActivityTaskOptions
 } from '@/lib/types/minions.js';
+import { queuedTripStorage } from '@/lib/util/queuedTripContext.js';
 import { giantsFoundryAlloys } from '@/mahoji/lib/abstracted_commands/giantsFoundryCommand.js';
 import puroOptions from '@/mahoji/lib/abstracted_commands/puroPuroCommand.js';
 
@@ -1164,19 +1166,31 @@ export async function repeatTrip(
 		}
 		throw err;
 	}
-	const continueDeltaMillis =
-		interaction.isButton() && interaction.messageId
-			? interaction.createdTimestamp - idToUnixTs(interaction.messageId)
-			: null;
+	const isQueued =
+		Boolean(queuedTripStorage.getStore()) ||
+		(interaction as unknown as { token?: string }).token === 'synthetic-token';
+	let continueDeltaMillis: number | null = null;
+	if (!isQueued) {
+		const clickTs = interaction.createdTimestamp;
+		const msgTs =
+			interaction.messageId && isValidDiscordSnowflake(interaction.messageId)
+				? idToUnixTs(interaction.messageId)
+				: 0;
+		const finishTs = activity.finish_date.getTime();
+		if (msgTs > 0 && msgTs >= finishTs - 5000 && clickTs >= msgTs) {
+			continueDeltaMillis = clickTs - msgTs;
+		} else if (finishTs > 0 && clickTs >= finishTs) {
+			continueDeltaMillis = clickTs - finishTs;
+		}
+	}
 
 	return runCommand({
 		commandName: handler.commandName,
-		isContinue: true,
+		isContinue: !isQueued,
 		args: commandArgs,
 		interaction,
 		user,
 		continueDeltaMillis,
 		ignoreUserIsBusy: options?.ignoreUserIsBusy
-		// TODO: continueDeltaMillis: interaction.createdAt.getTime() - (interaction.message?.createdTimestamp ?? 0)
 	});
 }

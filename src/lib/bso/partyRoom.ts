@@ -7,6 +7,7 @@ import { Events, miniID, PerkTier, sleep, Time } from '@oldschoolgg/toolkit';
 import { MathRNG, randArrItem, randInt } from 'node-rng';
 import { Bank } from 'oldschooljs';
 
+import { flagSuspiciousBondEconomyActivity } from '@/lib/bonds.js';
 import { Channel, globalConfig } from '@/lib/constants.js';
 import { getApplicationEmoji, PARTY_BALLOON_COLORS, type PartyBalloonColor } from '@/lib/util/applicationEmojis.js';
 import { getESTMidnightAfterDays } from '@/lib/util/estTime.js';
@@ -234,6 +235,12 @@ export async function handlePartyRoomButton(
 				ephemeral: true
 			};
 		}
+		if ((await Cache.getUserRestriction(user.id))?.economy_locked) {
+			return {
+				content: 'Your account is currently restricted from trading. Please contact support.',
+				ephemeral: true
+			};
+		}
 	}
 
 	const lastPop = session.lastPopTimestampByUser.get(user.id);
@@ -288,6 +295,19 @@ export async function handlePartyRoomButton(
 			dontAddToTempCL: true,
 			neverUpdateHistory: session.mode === 'player'
 		});
+		if (session.mode === 'player') {
+			await prisma.economyTransaction.create({
+				data: {
+					guild_id: _interaction.guildId ? BigInt(_interaction.guildId) : null,
+					sender: BigInt(session.hostId),
+					recipient: BigInt(user.id),
+					items_sent: wonLoot.toJSON(),
+					items_received: {},
+					type: 'giveaway'
+				}
+			});
+			await flagSuspiciousBondEconomyActivity(session.hostId, user.id, 'partyroom', wonLoot.toString());
+		}
 		return {
 			content: `You popped the balloon and received **${wonLoot}**.`,
 			ephemeral: true
