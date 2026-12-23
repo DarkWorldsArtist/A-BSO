@@ -15777,6 +15777,350 @@ setCustomItem(
 	100_000
 );
 
+setCustomItem(
+	BSOItem.AURORA_FEATHER,
+	'Aurora feather',
+	'Coal',
+	{
+		tradeable: true,
+		tradeable_on_ge: true,
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	1_000_000
+);
+
+setCustomItem(
+	BSOItem.EMBER_FEATHER,
+	'Ember feather',
+	'Coal',
+	{
+		tradeable: true,
+		tradeable_on_ge: true,
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	1_000_000
+);
+
+setCustomItem(
+	BSOItem.OVERCHARGED_SLEIGHER_HELM,
+	'Overcharged sleigher helm',
+	'Santa hat',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	2_500_000
+);
+
+setCustomItem(
+	BSOItem.OVERCHARGED_SLEIGHER_BREASTPLATE,
+	'Overcharged sleigher breastplate',
+	'Santa jacket',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	2_500_000
+);
+
+setCustomItem(
+	BSOItem.OVERCHARGED_SLEIGHER_PLATELEGS,
+	'Overcharged sleigher platelegs',
+	'Santa pantaloons',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	2_500_000
+);
+
+setCustomItem(
+	BSOItem.OVERCHARGED_SLEIGHER_BRACERS,
+	'Overcharged sleigher bracers',
+	'Santa gloves',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	2_500_000
+);
+
+setCustomItem(
+	BSOItem.OVERCHARGED_SLEIGHER_BOOTS,
+	'Overcharged sleigher boots',
+	'Santa boots',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	2_500_000
+);
+
+setCustomItem(
+	BSOItem.OVERCHARGED_CHRISTMAS_SCYTHE,
+	'Overcharged christmas scythe',
+	'Scythe',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		equipment: {
+			attack_stab: 0,
+			attack_slash: 0,
+			attack_crush: 0,
+			attack_magic: 0,
+			attack_ranged: 0,
+			defence_stab: 0,
+			defence_slash: 0,
+			defence_crush: 0,
+			defence_magic: 0,
+			defence_ranged: 0,
+			melee_strength: 0,
+			ranged_strength: 0,
+			magic_damage: 0,
+			prayer: 0,
+			slot: EquipmentSlot.TwoHanded,
+			requirements: null
+		},
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	10_000_000
+);
+
+setCustomItem(
+	BSOItem.CHIME_OF_THE_NORTH_STAR,
+	'Chime of the north star',
+	'Gold amulet',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	500_000
+);
+
+setCustomItem(
+	BSOItem.CURSED_SLEIGH_BELL,
+	'Cursed sleigh bell',
+	'Coal',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	250_000
+);
+
+setCustomItem(
+	BSOItem.EMBER_SANTA_HAT,
+	'Ember santa hat',
+	'Santa hat',
+	{
+		tradeable: true,
+		tradeable_on_ge: true,
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	50_000_000
+);
+
+setCustomItem(
+	BSOItem.ANTI_SANTAS_COAL_BOX,
+	"Anti-Santa's coal box",
+	'Coal',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	250_000
+);
+
+setCustomItem(
+	BSOItem.BOTTOMLESS_COAL_BOX,
+	'Bottomless coal box',
+	'Coal',
+	{
+		tradeable: true,
+		tradeable_on_ge: true,
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	1_000_000
+);
+
+setCustomItem(
+	BSOItem.GILDED_DASHERS_ORNAMENT,
+	"Gilded Dasher's ornament",
+	'Coal',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	250_000
+);
+
+setCustomItem(
+	BSOItem.GILDED_SMOKEYS_ORNAMENT,
+	"Gilded Smokey's ornament",
+	'Coal',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	250_000
+);
+
+setCustomItem(
+	BSOItem.GILDED_SCROOGES_ORNAMENT,
+	"Gilded Scrooge's ornament",
+	'Coal',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	250_000
+);
+
+setCustomItem(
+	BSOItem.GILDED_KRAMPUS_BANE_ORNAMENT,
+	'Gilded Krampus-Bane ornament',
+	'Coal',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	250_000
+);
+
+setCustomItem(
+	BSOItem.NORTH_STAR_ORNAMENT,
+	'North Star ornament',
+	'Coal',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	1_000_000
+);
+
+setCustomItem(
+	BSOItem.FROSTFIRE_CORE,
+	'Frostfire core',
+	'Coal',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	100_000
+);
+
+setCustomItem(
+	BSOItem.FESTIVE_BIRDSEED,
+	'Festive birdseed',
+	'Coal',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	50_000
+);
+
+setCustomItem(
+	BSOItem.STUFFED_CHRISTMAS_STOCKING,
+	'Stuffed christmas stocking',
+	'Coal',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	100_000
+);
+
+setCustomItem(
+	BSOItem.STAR_OF_THE_TREE,
+	'Star of the tree',
+	'Coal',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	500_000
+);
+
 export const discontinuedItems = resolveItems([
 	'Golden partyhat',
 	'Black swan',

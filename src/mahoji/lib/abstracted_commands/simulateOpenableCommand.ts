@@ -38,7 +38,8 @@ export async function simulateOpenableCommand(user: MUser, itemName: string, qua
 		quantity,
 		user,
 		totalLeaguesPoints: 0,
-		rng: cryptoRng
+		rng: cryptoRng,
+		simulated: true
 	});
 
 	const loot = new Bank(result.bank);

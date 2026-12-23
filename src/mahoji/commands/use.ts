@@ -35,7 +35,7 @@ export const mahojiUseCommand = defineCommand({
 			}
 		}
 	],
-	run: async ({ options, user }) => {
-		return useCommand(user, options.item, options.secondary_item);
+	run: async ({ options, user, interaction }) => {
+		return useCommand(user, options.item, options.secondary_item, interaction);
 	}
 });

@@ -41,16 +41,17 @@ export const CHRISTMAS_DIALOGUE = {
 	eventInactive: 'The Christmas 2026 event is not currently active.',
 	phaseLockedWorkshop: "Santa's Workshop has not opened yet. Check back when Phase 2 begins on December 8.",
 	phaseLockedOrnaments: 'Holiday Buff Ornaments are not unlocked yet. Check back when Phase 3 begins on December 15.',
+	antiSantaLocked: "Who? I don't believe he's around.",
 	ornamentsInert:
 		'The holiday magic has faded with the new year. Your ornaments remain in your bank as keepsakes, but their buffs are no longer active.',
 
 	wrappedParcelSelfOpen:
-		'You tug at the ribbon on your Wrapped parcel, but your minion swats your hand away. Christmas is about giving. Use `/christmas gift` to send it to another player (1-week cooldown per recipient), or recycle extra parcels with `/christmas recycle`.',
+		'You tug at the ribbon on your Wrapped parcel, but your minion swats your hand away. Christmas is about giving. Use `/christmas gift` to send it to another player (24-hour cooldown per recipient), or recycle extra parcels with `/christmas recycle`.',
 
 	santaDay1ChatHead:
 		"Ho ho ho! Krampus has rolled into town and made off with half the workshop. Won't you help me knock some sense into him?.",
 	antiSantaDay13ChatHead:
-		'Thirteenth of December, eh? Lucky you. I left a generous heap of coal in your stocking. Try not to spend it all in one place.',
+		"Thirteenth of December? My lucky number! Santa's sleigh is mine and so are your gifts! See if you think you can stop me.",
 	santaDay25ChatHead:
 		"Merry Christmas, adventurer! You kept the workshop standing all month long. Help yourself to the final day, you've earned every reward.",
 
@@ -59,6 +60,20 @@ export const CHRISTMAS_DIALOGUE = {
 
 	treeTierAnnouncement: (tier: number, tierName: string, totalBaubles: number, perkSummary: string) =>
 		`**Community Christmas Tree - Tier ${tier} Unlocked: ${tierName}!**\nThe server has donated **${totalBaubles.toLocaleString()} Tree baubles**.\nUnlocked: ${perkSummary}.`,
+
+	treeOverchargePartyAnnouncement: (
+		overchargeNum: number,
+		totalBaubles: number,
+		generalChannelId: string,
+		bonusLabel: string
+	) =>
+		`**Community Tree Overcharge #${overchargeNum}!** (${totalBaubles.toLocaleString()} Tree baubles)\nA **Christmas Party Room** is launching in <#${generalChannelId}>, plus 2 hours of global **${bonusLabel}**!`,
+
+	treeOverchargeBossAnnouncement: (overchargeNum: number, totalBaubles: number, bossLabel: string) =>
+		`**Community Tree Overcharge #${overchargeNum}!** (${totalBaubles.toLocaleString()} Tree baubles)\n**${bossLabel}** is descending alongside a 2-hour **Festive Surge** (+50% Smokey trip rate and 2x passive baubles)!`,
+
+	antiSantaQueuedAnnouncement:
+		'Anti-Santa is circling overhead and is preparing to descend the moment Krampus Falls!',
 
 	krampusSpawnIntro: (phase: ChristmasPhase, bossTitle: string, enraged: boolean, summonerTag?: string): string => {
 		const prefix = enraged ? '[ENRAGED] ' : '';
@@ -79,6 +94,11 @@ export const CHRISTMAS_DIALOGUE = {
 		}
 	},
 
+	antiSantaSpawnIntro: (summonerTag?: string): string => {
+		const byLine = summonerTag ? `Summoned by ${summonerTag} with a Cursed sleigh bell. ` : '';
+		return `${byLine}**Anti-Santa** has hijacked the sleigh! Bring Thermite snowballs and Overclocked nutcrackers to sabotage his run!`;
+	},
+
 	krampusDepart: (bossName: string, count: number, durationText: string) =>
 		`A mass of **${count}** minion${count === 1 ? '' : 's'} marched off to fight **${bossName}**! They will return in ${durationText}.`,
 
@@ -88,6 +108,16 @@ export const CHRISTMAS_DIALOGUE = {
 	krampusDefeatedHeader: (bossName: string, count: number, enraged: boolean) =>
 		`**${enraged ? 'Enraged ' : ''}${bossName}** has been driven back by **${count}** minion${count === 1 ? '' : 's'}!`,
 
+	antiSantaDefeatedHeader: (count: number, sabotageTier: 0 | 1 | 2) => {
+		const sabotageNote =
+			sabotageTier >= 2
+				? " Sleigh Sabotage OVERLOADED: everyone earned +2 Anti-Santa's coal boxes, +10 Tree baubles, and +25% chase drop luck!"
+				: sabotageTier === 1
+					? " Sleigh Sabotage succeeded: everyone earned an extra Anti-Santa's coal box!"
+					: '';
+		return `**Anti-Santa** has been knocked off the hijacked sleigh by **${count}** minion${count === 1 ? '' : 's'}!${sabotageNote}`;
+	},
+
 	krampusSubzeroMilestone: (kills: number, bonusType: string) =>
 		`Subzero Krampus has been defeated ${kills} times across the server! Some of the ice melts away giving 1 hour of global **${bonusType}**!`,
 
@@ -95,15 +125,47 @@ export const CHRISTMAS_DIALOGUE = {
 		caduceus: (userTag: string) =>
 			`From the depths of Krampus' sack, **Caduceus** trots over and decides to follow ${userTag}!`,
 		smokey: (userTag: string) =>
-			`Even the most joyless spirits couldn't keep him down! **Smokey** leapt straight out of Krampus's coal pile into ${userTag}'s bank!`,
+			`Even the most joyless spirits couldn't keep him down! **Smokey** leapt straight out of the coal pile into ${userTag}'s bank!`,
+		auroraSmokey: (userTag: string) =>
+			`Northern light shimmers across the workshop as **Aurora Smokey** glides straight into ${userTag}'s bank!`,
+		emberSmokey: (userTag: string) =>
+			`Sparks fly out of the furnace as **Ember Smokey** swoops straight into ${userTag}'s bank!`,
+		auroraFeather: (userTag: string) =>
+			`A shimmering **Aurora feather** drifted down from Krampus straight into ${userTag}'s bank!`,
+		emberFeather: (userTag: string) =>
+			`A smoldering **Ember feather** fluttered off Anti-Santa's sleigh into ${userTag}'s bank!`,
 		smokeyTripServer: (userTag: string) =>
 			`During ${userTag}'s expedition into the snow, they purchased **Smokey** from a shady exotic pets dealer!`,
+		auroraSmokeyTripServer: (userTag: string) =>
+			`During ${userTag}'s expedition beneath the northern lights, they bonded with **Aurora Smokey**!`,
 		smokeyTripMessage:
 			'Your minion met with a strange wizard on their trip and decided to buy a suspiciously festive bird from them (**Smokey**).',
+		auroraSmokeyTripMessage:
+			"Beneath the northern lights, a glowing **Aurora Smokey** hopped right into your minion's pack!",
+		smokeyGiftServer: (userTag: string) =>
+			`${userTag} tore open a festive gift and found **Smokey** hiding inside!`,
+		emberSmokeyGiftServer: (userTag: string) =>
+			`${userTag} popped open a festive gift and unleashed a glowing **Ember Smokey**!`,
+		auroraSmokeyOpenableMessage:
+			'A ribbon of northern light bursts from the box as a glowing **Aurora Smokey** hops straight into your bank!',
+		emberSmokeyOpenableMessage:
+			'Hot cinders spill out of the box as a glowing **Ember Smokey** swoops straight into your bank!',
+		emberSmokeyGiftOpenMessage:
+			'You tore open the gift box and out leapt a glowing **Ember Smokey**, scattering warm embers everywhere!',
+		emberSmokeyGiftSendMessage:
+			'As you tied the ribbon, a glowing **Ember Smokey** fell out of a nearby chimney and fluttered into your bank!',
+		auroraSmokeyShakeMessage:
+			'The snow inside the globe swirls into brilliant northern lights, and a glowing **Aurora Smokey** glides right into your bank!',
 		auroraSantaHat: (userTag: string) =>
 			`The northern lights shimmer over the battlefield as ${userTag} snags an **Aurora santa hat** from Krampus!`,
+		emberSantaHat: (userTag: string) =>
+			`Cinders crackle over the snow as ${userTag} wrestled an **Ember santa hat** off Anti-Santa!`,
+		bottomlessCoalBox: (userTag: string) =>
+			`${userTag} looted Anti-Santa's prized **Bottomless coal box** right off the hijacked sleigh!`,
 		christmasScythe: (userTag: string) =>
-			`${userTag} wrestled a **Christmas scythe** straight out of Krampus's frozen grip!`
+			`${userTag} wrestled a **Christmas scythe** straight out of Krampus's frozen grip!`,
+		christmasDayGuarantee: (userTag: string, variantName: string) =>
+			`It's a Christmas miracle! Santa noticed **${variantName}** had not dropped yet this December and gifted it directly to ${userTag}!`
 	},
 
 	giftSentReply: (
@@ -112,9 +174,10 @@ export const CHRISTMAS_DIALOGUE = {
 		maxUnique: number,
 		ptsAwarded: number,
 		bonusTicket: boolean,
-		isRepeatRecipient = false
+		isRepeatRecipient = false,
+		kickbackText = ''
 	) =>
-		`Your minion wrapped up a Christmas Gift and dropped it under ${recipientTag}'s tree! They can open it with \`/gift open\`.\nUnique players gifted: **${uniqueCount}/${maxUnique}** (${isRepeatRecipient ? 'repeat gift, no extra event points' : `+${ptsAwarded} event points`})${bonusTicket ? '\nMilestone bonus: You received **1x Christmas raffle ticket**!' : ''}`,
+		`Your minion wrapped up a Christmas Gift and dropped it under ${recipientTag}'s tree! They can open it with \`/gift open\`.\nUnique players gifted: **${uniqueCount}/${maxUnique}** (${isRepeatRecipient ? 'repeat gift, no extra event points' : `+${ptsAwarded} event points`})${bonusTicket ? '\nMilestone bonus: You received **1x Christmas raffle ticket**!' : ''}${kickbackText}`,
 
 	giftRecipientBoxName: (senderName: string) => `Xmas Gift: ${senderName}`.slice(0, 29),
 
@@ -125,7 +188,7 @@ export const CHRISTMAS_DIALOGUE = {
 		alreadyGifted: (recipientTag: string, remainingTime?: string) =>
 			remainingTime
 				? `You have already sent a Christmas gift to ${recipientTag} recently. You can gift them again in **${remainingTime}**, or spread the cheer to someone else!`
-				: `You have already sent a Christmas gift to ${recipientTag} this week. Spread the cheer to someone new!`,
+				: `You have already sent a Christmas gift to ${recipientTag} today. Spread the cheer to someone new!`,
 		noParcel:
 			'You do not have any Wrapped parcels in your bank. Earn them from trips, Krampus, and the Advent Calendar.'
 	},
@@ -143,7 +206,7 @@ export const CHRISTMAS_DIALOGUE = {
 		10: 'On the 10th day of Christmas, Santa sent to me: ten lords a-leaping down into the mines.',
 		11: 'On the 11th day of Christmas, Santa sent to me: eleven pipers piping and plenty of prayer.',
 		12: 'On the 12th day of Christmas, Santa sent to me: twelve drummers drumming straight out of Prifddinas.',
-		13: 'On the 13th day of Christmas, Anti-Santa hijacked the sleigh and dumped 13 Coal on your porch.',
+		13: 'On the 13th day of Christmas, Anti-Santa hijacked the sleigh, dumped 13 Coal on your porch, and dropped a Cursed sleigh bell!',
 		14: 'On the 14th day of Christmas, Santa sent to me: fourteen stocky logs to keep the furnace roaring.',
 		15: 'On the 15th day of Christmas, Santa sent to me: fifteen baubles and your first Holiday Buff Ornament!',
 		16: 'On the 16th day of Christmas, Santa sent to me: sixteen brews for surviving adventures.',

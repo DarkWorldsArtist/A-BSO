@@ -25,6 +25,7 @@ import { gnomeRestaurantCL, guardiansOfTheRiftCL, shadesOfMorttonCL } from '@/li
 import pets from '@/lib/data/pets.js';
 import killableMonsters, { effectiveMonsters, NightmareMonster } from '@/lib/minions/data/killableMonsters/index.js';
 import { allOpenables, type UnifiedOpenable } from '@/lib/openables.js';
+import { giftMonthlyPatronTime } from '@/lib/patronTime.js';
 import type { MinigameName } from '@/lib/settings/minigames.js';
 import { Minigames } from '@/lib/settings/minigames.js';
 import { Skills } from '@/lib/skilling/skills/index.js';
@@ -1082,6 +1083,19 @@ export const toolsCommand = defineCommand({
 							choices: choicesOf(DOUBLE_TIME_TYPES)
 						}
 					]
+				},
+				{
+					type: 'Subcommand',
+					name: 'gift_patron',
+					description: 'Patron T5+: Gift 1 week of temporary patron time to another user (monthly).',
+					options: [
+						{
+							type: 'User',
+							name: 'user',
+							description: 'The user to gift temporary patron time to.',
+							required: true
+						}
+					]
 				}
 			]
 		},
@@ -1374,6 +1388,9 @@ export const toolsCommand = defineCommand({
 			}
 			if (patron.doubleloot) {
 				return patronTriggerDoubleLoot(user, (patron.doubleloot.type as DoubleTimeType) ?? 'double_loot');
+			}
+			if (patron.gift_patron) {
+				return giftMonthlyPatronTime(user, patron.gift_patron.user.user, interaction);
 			}
 		}
 		if (options.user) {

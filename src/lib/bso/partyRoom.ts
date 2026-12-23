@@ -40,6 +40,8 @@ interface PartyRoomSession {
 	sessionId: string;
 	mode: 'patron' | 'player';
 	hostId: string;
+	hostLabel: string | null;
+	eventTitle: string | null;
 	channelId: string;
 	messageId: string;
 	totalWaves: number;
@@ -191,8 +193,10 @@ function buildBalloonComponents(session: PartyRoomSession, forceDisableAll = fal
 function buildWaveMessageContent(session: PartyRoomSession): string {
 	const remainingBalloons = session.balloons.filter(b => !b.popped).length;
 	const modeLabel = session.mode === 'patron' ? 'Patron Drop Party' : 'Player Drop Party';
+	const title = session.eventTitle ?? `Falador Party Room - ${modeLabel}`;
+	const hostText = session.hostLabel ?? userMention(session.hostId);
 	return [
-		`**Falador Party Room - ${modeLabel}** (Host: ${userMention(session.hostId)})`,
+		`**${title}** (Host: ${hostText})`,
 		`**Wave ${session.currentWave} of ${session.totalWaves}** - Ends ${time(session.waveEndTimestampSec, 'R')}`,
 		`Balloons remaining in this wave: **${remainingBalloons}/${BALLOONS_PER_WAVE}** (${Math.round(BALLOON_POP_COOLDOWN_MS / 1000)}s cooldown between pops)`
 	].join('\n');
@@ -319,6 +323,8 @@ export async function handlePartyRoomButton(
 async function runPartyRoomWaves({
 	sessionId: providedSessionId,
 	host,
+	hostLabel,
+	eventTitle,
 	channelId,
 	mode,
 	wavePrizes,
@@ -326,7 +332,9 @@ async function runPartyRoomWaves({
 	playerBank
 }: {
 	sessionId?: string;
-	host: MUser;
+	host?: MUser;
+	hostLabel?: string;
+	eventTitle?: string;
 	channelId: string;
 	mode: 'patron' | 'player';
 	wavePrizes: Bank[][];
@@ -336,11 +344,13 @@ async function runPartyRoomWaves({
 	const sessionId = providedSessionId ?? miniID(8);
 	const totalWaves = wavePrizes.length;
 	const leverEndSec = Math.floor((Date.now() + LEVER_COUNTDOWN_MS) / 1000);
+	const resolvedHostLabel = hostLabel ?? (host ? userMention(host.id) : 'Community Christmas Tree');
+	const resolvedTitle = eventTitle ?? 'Falador Party Room';
 
 	const initialMsg = await globalClient.sendMessage(channelId, {
-		content: `${userMention(host.id)} pulled the Falador Party Room lever. Balloons will drop ${time(leverEndSec, 'R')} (${totalWaves} wave${totalWaves > 1 ? 's' : ''}).`,
+		content: `${resolvedHostLabel} pulled the ${resolvedTitle} lever. Balloons will drop ${time(leverEndSec, 'R')} (${totalWaves} wave${totalWaves > 1 ? 's' : ''}).`,
 		files: previewImage ? [previewImage] : undefined,
-		allowedMentions: { users: [host.id] }
+		allowedMentions: host ? { users: [host.id] } : { users: [] }
 	});
 
 	if (!initialMsg) {
@@ -350,7 +360,9 @@ async function runPartyRoomWaves({
 	const session: PartyRoomSession = {
 		sessionId,
 		mode,
-		hostId: host.id,
+		hostId: host?.id ?? '0',
+		hostLabel: resolvedHostLabel,
+		eventTitle: resolvedTitle,
 		channelId,
 		messageId: initialMsg.id,
 		totalWaves,
@@ -439,7 +451,7 @@ async function runPartyRoomWaves({
 
 			session.completed = true;
 
-			if (mode === 'player' && session.unclaimedBank.length > 0) {
+			if (mode === 'player' && host && session.unclaimedBank.length > 0) {
 				await host.addItemsToBank({
 					items: session.unclaimedBank,
 					collectionLog: false,
@@ -456,12 +468,14 @@ async function runPartyRoomWaves({
 				r => `- ${userMention(r.userId)} (Wave ${r.wave}): **${r.loot}**`
 			);
 
+			const recapTitle = session.eventTitle ?? 'Falador Party Room';
+			const recapHost = session.hostLabel ?? userMention(session.hostId);
 			const recapLines = [
-				`**Falador Party Room Finished!** (Host: ${userMention(host.id)}, Participants: ${session.allParticipants.size})`,
+				`**${recapTitle} Finished!** (Host: ${recapHost}, Participants: ${session.allParticipants.size})`,
 				...(winnerLines.length > 0 ? winnerLines : ['No prize balloons were popped.'])
 			];
 
-			if (mode === 'player' && session.unclaimedBank.length > 0) {
+			if (mode === 'player' && host && session.unclaimedBank.length > 0) {
 				recapLines.push(`Unpopped items refunded to host: **${session.unclaimedBank}**`);
 			}
 
@@ -483,6 +497,47 @@ async function runPartyRoomWaves({
 	})();
 
 	return 'You pulled the Falador Party Room lever! Balloons will drop shortly.';
+}
+
+export function isPartyRoomActiveInChannel(channelId: string): boolean {
+	return activeChannelSessionIds.has(channelId);
+}
+
+export async function launchChristmasPartyRoom({
+	channelId,
+	title,
+	wavePrizes
+}: {
+	channelId: string;
+	title: string;
+	wavePrizes: Bank[][];
+}): Promise<{ ok: true } | { ok: false; reason: string }> {
+	if (activeChannelSessionIds.has(channelId)) {
+		return { ok: false, reason: 'A Party Room is already active in that channel.' };
+	}
+
+	const totalPrizeBank = new Bank();
+	for (const wave of wavePrizes) {
+		for (const prize of wave) {
+			totalPrizeBank.add(prize);
+		}
+	}
+
+	const previewImage = await makeBankImage({
+		bank: totalPrizeBank,
+		title
+	});
+
+	await runPartyRoomWaves({
+		channelId,
+		mode: 'patron',
+		wavePrizes,
+		previewImage,
+		hostLabel: 'Community Christmas Tree',
+		eventTitle: title
+	});
+
+	return { ok: true };
 }
 
 export async function patronPartyRoomCommand(user: MUser, interaction: MInteraction): CommandResponse {
