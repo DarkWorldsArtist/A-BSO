@@ -23,12 +23,12 @@ export const giftCommand = defineCommand({
 		{
 			type: 'Subcommand',
 			name: 'open',
-			description: 'Open one of the gifts you have.',
+			description: 'Open one or all of the gifts you have.',
 			options: [
 				{
 					type: 'String',
 					name: 'gift',
-					description: 'The gift to open.',
+					description: 'The gift to open, or "all" to open all of your gifts.',
 					required: true,
 					autocomplete: async ({ value, userId, user }: StringAutoComplete) => {
 						const gifts = await prisma.giftBox.findMany({
@@ -38,13 +38,22 @@ export const giftCommand = defineCommand({
 								...(user.isIronman ? { is_grinch_box: true } : {})
 							}
 						});
-						return gifts
+						const lowerValue = value.toLowerCase();
+						const results = gifts
 							.filter(g => {
 								if (!value) return true;
 								const str = g.name ?? g.id;
-								return str.toLowerCase().includes(value.toLowerCase());
+								return (
+									str.toLowerCase().includes(lowerValue) || g.id.toLowerCase().includes(lowerValue)
+								);
 							})
 							.map(g => ({ name: g.name ? `${g.name} (${g.id})` : g.id, value: g.id }));
+
+						if (gifts.length > 0 && (!value || 'all gifts'.includes(lowerValue))) {
+							results.unshift({ name: `All Gifts (${gifts.length}x)`, value: 'all' });
+						}
+
+						return results.slice(0, 25);
 					}
 				}
 			]
@@ -136,12 +145,129 @@ ${truncateString(giftsOwnedButNotOpened.map(g => `${g.name ? `${g.name} (${g.id}
 		}
 
 		if (options.open) {
+			const giftWhere = {
+				owner_id: user.id,
+				status: GiftBoxStatus.Sent,
+				...(user.isIronman ? { is_grinch_box: true } : {})
+			};
+
+			if (options.open.gift.trim().toLowerCase() === 'all') {
+				const initialGifts = await prisma.giftBox.findMany({ where: giftWhere });
+				if (initialGifts.length === 0) {
+					return "You don't have any gift boxes to open.";
+				}
+
+				if (initialGifts.length > 1) {
+					const playerGiftCount = initialGifts.filter(g => !g.is_grinch_box).length;
+					const playerGiftNote =
+						playerGiftCount > 0
+							? ` (including ${playerGiftCount} player-sent gift${playerGiftCount === 1 ? '' : 's'})`
+							: '';
+					await interaction.confirmation(
+						`Are you sure you want to open all **${initialGifts.length}** of your gift boxes${playerGiftNote}?`
+					);
+				}
+
+				const giftIds = initialGifts.map(g => g.id);
+				const openedGifts = await prisma.$transaction(async tx => {
+					const current = await tx.giftBox.findMany({
+						where: {
+							...giftWhere,
+							id: { in: giftIds }
+						}
+					});
+					if (current.length === 0) return [];
+					const currentIds = current.map(g => g.id);
+					const updated = await tx.giftBox.updateMany({
+						where: {
+							id: { in: currentIds },
+							owner_id: user.id,
+							status: GiftBoxStatus.Sent
+						},
+						data: {
+							status: GiftBoxStatus.Opened
+						}
+					});
+					if (updated.count !== current.length) {
+						throw new Error('Gift box state changed while opening, please try again.');
+					}
+					return current;
+				});
+
+				if (openedGifts.length === 0) {
+					return "You don't have any gift boxes to open.";
+				}
+
+				const clLoot = new Bank();
+				const nonClLoot = new Bank();
+				for (const gift of openedGifts) {
+					const items = new Bank(gift.items as ItemBank);
+					if (gift.is_grinch_box) {
+						clLoot.add(items);
+					} else {
+						nonClLoot.add(items);
+					}
+				}
+
+				if (clLoot.length > 0) {
+					await user.addItemsToBank({ items: clLoot, collectionLog: true });
+				}
+				if (nonClLoot.length > 0) {
+					await user.addItemsToBank({ items: nonClLoot, collectionLog: false });
+				}
+
+				const totalLoot = new Bank().add(clLoot).add(nonClLoot);
+				const smokeyMessages: string[] = [];
+				const christmasActive = isChristmasActive(getChristmasState());
+				if (christmasActive) {
+					for (const gift of openedGifts) {
+						if (gift.is_grinch_box && gift.name?.startsWith('Xmas Gift:')) {
+							const smokeyRes = rollGiftSmokeyBonus(user, SMOKEY_GIFT_OPEN_BASE_RATE);
+							if (smokeyRes) {
+								const smokeyBank = new Bank().add(smokeyRes.itemId, 1);
+								await user.addItemsToBank({ items: smokeyBank, collectionLog: true });
+								totalLoot.add(smokeyBank);
+								await recordSmokeyVariantDrop(smokeyRes.variant, user.id, true);
+								const serverMsg =
+									smokeyRes.variant === 'ember'
+										? CHRISTMAS_DIALOGUE.chaseDrops.emberSmokeyGiftServer(user.badgedUsername)
+										: CHRISTMAS_DIALOGUE.chaseDrops.smokeyGiftServer(user.badgedUsername);
+								globalClient.emit(Events.ServerNotification, serverMsg);
+								smokeyMessages.push(
+									smokeyRes.variant === 'ember'
+										? CHRISTMAS_DIALOGUE.chaseDrops.emberSmokeyGiftOpenMessage
+										: `You found **${smokeyRes.itemName}** inside!`
+								);
+							}
+						}
+					}
+				}
+
+				const baseContent =
+					openedGifts.length === 1
+						? 'You opened the gift box!'
+						: `You opened **${openedGifts.length}** gift boxes!`;
+				const content =
+					smokeyMessages.length > 0 ? `${baseContent}\n${smokeyMessages.join('\n')}` : baseContent;
+
+				const image = await makeBankImage({
+					bank: totalLoot,
+					title:
+						openedGifts.length === 1
+							? (openedGifts[0].name ?? 'Gift Box')
+							: `Loot from ${openedGifts.length}x Gift Boxes`,
+					background: 33
+				});
+				return {
+					content,
+					files: [image]
+				};
+			}
+
 			const gift = await prisma.giftBox.findFirst({
 				where: {
-					id: options.open.gift,
-					owner_id: user.id,
-					status: GiftBoxStatus.Sent,
-					...(user.isIronman ? { is_grinch_box: true } : {})
+					...giftWhere,
+					id: options.open.gift
 				}
 			});
 			if (!gift) {

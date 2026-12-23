@@ -41,7 +41,7 @@ Reload.
 
 interface Usable {
 	items: Item[];
-	run: (user: MUser) => CommandResponse | Awaited<CommandResponse>;
+	run: (user: MUser, interaction?: MInteraction) => CommandResponse | Awaited<CommandResponse>;
 }
 const usables: Usable[] = [];
 
@@ -726,8 +726,16 @@ usables.push({
 
 usables.push({
 	items: [Items.getOrThrow(BSOItem.AURORA_FEATHER), Items.getOrThrow('Smokey')],
-	run: async (user: MUser) => {
+	run: async (user: MUser, interaction?: MInteraction) => {
 		const cost = new Bank().add(BSOItem.AURORA_FEATHER, 1).add('Smokey', 1);
+		if (interaction) {
+			await interaction.confirmation(
+				`Are you sure you want to infuse your **Smokey** into **Aurora Smokey**? This will consume **${cost}** and permanently transform your Smokey.`
+			);
+			if (!user.bank.has(cost)) {
+				return `You no longer have **${cost}** in your bank.`;
+			}
+		}
 		const loot = new Bank().add(BSOItem.AURORA_SMOKEY, 1);
 		await user.transactItems({
 			collectionLog: true,
@@ -742,8 +750,16 @@ usables.push({
 
 usables.push({
 	items: [Items.getOrThrow(BSOItem.EMBER_FEATHER), Items.getOrThrow('Smokey')],
-	run: async (user: MUser) => {
+	run: async (user: MUser, interaction?: MInteraction) => {
 		const cost = new Bank().add(BSOItem.EMBER_FEATHER, 1).add('Smokey', 1);
+		if (interaction) {
+			await interaction.confirmation(
+				`Are you sure you want to infuse your **Smokey** into **Ember Smokey**? This will consume **${cost}** and permanently transform your Smokey.`
+			);
+			if (!user.bank.has(cost)) {
+				return `You no longer have **${cost}** in your bank.`;
+			}
+		}
 		const loot = new Bank().add(BSOItem.EMBER_SMOKEY, 1);
 		await user.transactItems({
 			collectionLog: true,
@@ -758,7 +774,12 @@ usables.push({
 
 export const allUsableItems = new Set(usables.map(i => i.items.map(i => i.id)).flat(2));
 
-export async function useCommand(user: MUser, _firstItem: string, _secondItem?: string): CommandResponse {
+export async function useCommand(
+	user: MUser,
+	_firstItem: string,
+	_secondItem?: string,
+	interaction?: MInteraction
+): CommandResponse {
 	const firstItem = Items.getItem(_firstItem);
 	const secondItem = _secondItem === undefined ? null : Items.getItem(_secondItem);
 	if (!firstItem || (_secondItem !== undefined && !secondItem)) return "That's not a valid item.";
@@ -772,5 +793,5 @@ export async function useCommand(user: MUser, _firstItem: string, _secondItem?: 
 
 	const usable = usables.find(i => i.items.length === items.length && i.items.every(t => items.includes(t)));
 	if (!usable) return `That's not a usable ${items.length === 1 ? 'item' : 'combination'}.`;
-	return usable.run(user);
+	return usable.run(user, interaction);
 }

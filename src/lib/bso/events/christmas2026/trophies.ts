@@ -3,6 +3,7 @@ import { CHRISTMAS_DIALOGUE } from '@/lib/bso/events/christmas2026/dialogue.js';
 import {
 	buildChristmasLeaderboard,
 	getChristmasState,
+	type LeaderboardEntry,
 	saveChristmasState,
 	withChristmasLock
 } from '@/lib/bso/events/christmas2026/state.js';
@@ -11,6 +12,15 @@ import { noOp } from '@oldschoolgg/toolkit';
 import { Bank } from 'oldschooljs';
 
 import { Channel } from '@/lib/constants.js';
+
+export function getCompetitionRank(leaderboard: LeaderboardEntry[], index: number): number {
+	const score = leaderboard[index].breakdown.total;
+	let rank = index + 1;
+	while (rank > 1 && leaderboard[rank - 2].breakdown.total === score) {
+		rank--;
+	}
+	return rank;
+}
 
 export function getTrophiesForRank(rank: number): readonly number[] {
 	if (rank === 1) return CASCADING_TROPHIES.first;
@@ -41,9 +51,10 @@ export async function awardChristmasTrophies({ dryRun }: { dryRun: boolean }): P
 		}
 
 		const previewLines: string[] = [];
+		let topTierCount = 0;
 		for (let i = 0; i < leaderboard.length; i++) {
 			const entry = leaderboard[i];
-			const rank = i + 1;
+			const rank = getCompetitionRank(leaderboard, i);
 			const trophyIds = getTrophiesForRank(rank);
 			const loot = new Bank();
 			for (const id of trophyIds) {
@@ -54,11 +65,12 @@ export async function awardChristmasTrophies({ dryRun }: { dryRun: boolean }): P
 				await user.addItemsToBank({ items: loot, collectionLog: false });
 			}
 			if (rank <= 10) {
+				topTierCount += 1;
 				previewLines.push(`#${rank} **${user.badgedUsername}** (${entry.breakdown.total} pts): ${loot}`);
 			}
 		}
 
-		const restCount = Math.max(0, leaderboard.length - 10);
+		const restCount = Math.max(0, leaderboard.length - topTierCount);
 		if (restCount > 0) {
 			previewLines.push(
 				`And ${restCount} other participant${restCount === 1 ? '' : 's'} received 1x Xmas trophy.`

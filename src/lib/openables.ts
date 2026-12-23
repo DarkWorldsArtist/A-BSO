@@ -181,7 +181,7 @@ for (const clueTier of ClueTiers) {
 		id: casketItem.id,
 		openedItem: casketItem,
 		aliases: [clueTier.name.toLowerCase()],
-		output: async ({ quantity, user, self, rng }) => {
+		output: async ({ quantity, user, self, rng, simulated }) => {
 			const clueTier = ClueTiers.find(c => c.id === self.id)!;
 
 			// BSO Clue roll code:
@@ -223,44 +223,46 @@ for (const clueTier of ClueTiers) {
 				message += `${mimicNumber ? ' ' : ''}${extraClueRolls} extra rolls`;
 			}
 
-			const stats = await user.fetchStats();
-			const nthCasket = ((stats.openable_scores as ItemBank)[clueTier.id] ?? 0) + quantity;
+			if (!simulated) {
+				const stats = await user.fetchStats();
+				const nthCasket = ((stats.openable_scores as ItemBank)[clueTier.id] ?? 0) + quantity;
 
-			let gotMilestoneReward = false;
-			// If this tier has a milestone reward, and their new score meets the req, and
-			// they don't own it already, add it to the loot.
-			if (
-				clueTier.milestoneReward &&
-				nthCasket >= clueTier.milestoneReward.scoreNeeded &&
-				user.allItemsOwned.amount(clueTier.milestoneReward.itemReward) === 0
-			) {
-				await user.addItemsToBank({
-					items: new Bank().add(clueTier.milestoneReward.itemReward),
-					collectionLog: true
-				});
-				gotMilestoneReward = true;
-			}
+				let gotMilestoneReward = false;
+				// If this tier has a milestone reward, and their new score meets the req, and
+				// they don't own it already, add it to the loot.
+				if (
+					clueTier.milestoneReward &&
+					nthCasket >= clueTier.milestoneReward.scoreNeeded &&
+					user.allItemsOwned.amount(clueTier.milestoneReward.itemReward) === 0
+				) {
+					await user.addItemsToBank({
+						items: new Bank().add(clueTier.milestoneReward.itemReward),
+						collectionLog: true
+					});
+					gotMilestoneReward = true;
+				}
 
-			// Here we check if the loot has any ultra-rares (3rd age, gilded, bloodhound),
-			// and send a notification if they got one.
-			const announcedLoot = loot.filter(i => clueItemsToNotifyOf.includes(i.id));
-			if (gotMilestoneReward) {
-				announcedLoot.add(clueTier.milestoneReward?.itemReward);
-			}
-			if (announcedLoot.length > 0) {
-				globalClient.emit(
-					Events.ServerNotification,
-					`**${user.badgedUsername}'s** minion, ${user.minionName}, just opened their ${formatOrdinal(
-						nthCasket
-					)} ${clueTier.name} casket and received **${announcedLoot}**!`
-				);
+				// Here we check if the loot has any ultra-rares (3rd age, gilded, bloodhound),
+				// and send a notification if they got one.
+				const announcedLoot = loot.filter(i => clueItemsToNotifyOf.includes(i.id));
+				if (gotMilestoneReward) {
+					announcedLoot.add(clueTier.milestoneReward?.itemReward);
+				}
+				if (announcedLoot.length > 0) {
+					globalClient.emit(
+						Events.ServerNotification,
+						`**${user.badgedUsername}'s** minion, ${user.minionName}, just opened their ${formatOrdinal(
+							nthCasket
+						)} ${clueTier.name} casket and received **${announcedLoot}**!`
+					);
+				}
 			}
 
 			if (loot.length === 0) {
 				return { bank: loot };
 			}
 
-			if (mimicNumber > 0) {
+			if (!simulated && mimicNumber > 0) {
 				await user.incrementKC(EMonster.MIMIC, mimicNumber);
 			}
 

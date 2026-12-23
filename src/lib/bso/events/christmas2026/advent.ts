@@ -199,7 +199,6 @@ export const ADVENT_DAYS: AdventDayDef[] = [
 		rewards: () =>
 			new Bank()
 				.add(BSOItem.ELDER_LOGS, 14)
-				.add(BSOItem.CRACKED_SLEIGH_BELL, 1)
 				.add(BSOItem.OVERCLOCKED_NUTCRACKER, 3)
 				.add(BSOItem.FESTIVE_WORKSHOP_CRATE, 4)
 	},
@@ -355,7 +354,6 @@ export const STREAK_MILESTONES: StreakMilestoneDef[] = [
 		milestone: 10,
 		rewards: () =>
 			new Bank()
-				.add(BSOItem.CRACKED_SLEIGH_BELL, 2)
 				.add(BSOItem.CHRISTMAS_RAFFLE_TICKET, 2)
 				.add(BSOItem.MISFIT_PRESENT, 5)
 				.add(BSOItem.WRAPPED_PARCEL, 2)
@@ -364,7 +362,7 @@ export const STREAK_MILESTONES: StreakMilestoneDef[] = [
 		milestone: 15,
 		rewards: () =>
 			new Bank()
-				.add(BSOItem.CRACKED_SLEIGH_BELL, 2)
+				.add(BSOItem.CRACKED_SLEIGH_BELL, 1)
 				.add(BSOItem.CHRISTMAS_RAFFLE_TICKET, 2)
 				.add(BSOItem.MISFIT_PRESENT, 6)
 				.add(BSOItem.FESTIVE_WORKSHOP_CRATE, 2)
@@ -373,7 +371,6 @@ export const STREAK_MILESTONES: StreakMilestoneDef[] = [
 		milestone: 20,
 		rewards: () =>
 			new Bank()
-				.add(BSOItem.CRACKED_SLEIGH_BELL, 2)
 				.add(BSOItem.CHRISTMAS_RAFFLE_TICKET, 2)
 				.add(BSOItem.MISFIT_PRESENT, 8)
 				.add(BSOItem.WRAPPED_PARCEL, 3)
@@ -383,7 +380,7 @@ export const STREAK_MILESTONES: StreakMilestoneDef[] = [
 		milestone: 25,
 		rewards: () =>
 			new Bank()
-				.add(BSOItem.CRACKED_SLEIGH_BELL, 3)
+				.add(BSOItem.CRACKED_SLEIGH_BELL, 1)
 				.add(BSOItem.CHRISTMAS_RAFFLE_TICKET, 2)
 				.add(BSOItem.MISFIT_PRESENT, 12)
 				.add('Holiday Mystery Box', 3)

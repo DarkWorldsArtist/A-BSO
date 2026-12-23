@@ -1,5 +1,4 @@
 import { BSOItem } from '@/lib/bso/BSOItem.js';
-import { clAdjustedDroprate } from '@/lib/bso/bsoUtil.js';
 import {
 	CHRISTMAS_2026_ENABLED,
 	CLASSIC_HOLIDAY_PET_IDS,
@@ -34,6 +33,7 @@ import {
 	withChristmasLock
 } from '@/lib/bso/events/christmas2026/state.js';
 import {
+	getSmokeyClAdjustedRate,
 	gildedScroogeBonusPvMLootTable,
 	krampusFeastTable,
 	rollChristmasPartyRoomWavePrizes,
@@ -244,7 +244,7 @@ function rollChristmasTripLootForUser({
 	});
 
 	if (tueActive) {
-		rollPerMinuteLinear(exactMinutes, 1500, () => {
+		rollPerMinuteLinear(exactMinutes, 5000, () => {
 			loot.add(BSOItem.CRACKED_SLEIGH_BELL, 1);
 		});
 	}
@@ -282,7 +282,7 @@ function rollChristmasTripLootForUser({
 		if (hasClassicPet) luckMult *= 1.1;
 		if (smokeyOrn?.gilded) luckMult *= 1.25;
 		const effectiveBase = Math.max(5_000, Math.round(baseTripRate / luckMult));
-		const smokeyRate = clAdjustedDroprate(user, 'Smokey', effectiveBase, 1.5);
+		const smokeyRate = getSmokeyClAdjustedRate(user, effectiveBase);
 		let gotSmokey = false;
 		rollPerMinuteLinear(exactMinutes, smokeyRate, () => {
 			if (!gotSmokey) {
@@ -342,7 +342,6 @@ export async function handleChristmasTripFinish({
 }) {
 	if (!CHRISTMAS_2026_ENABLED) return;
 	if (data.type === 'BossEvent') return;
-	if (data.duration < MIN_CHRISTMAS_TRIP_DURATION_MS) return;
 
 	const state = getChristmasState();
 	if (!isChristmasActive(state)) return;
@@ -351,6 +350,16 @@ export async function handleChristmasTripFinish({
 		'users' in data && Array.isArray(data.users) && data.users.length > 1
 			? Array.from(new Set(data.users.filter(id => id !== user.id)))
 			: [];
+
+	const leaderActiveOrnaments = getActiveOrnamentsForUser(user, state);
+	const leaderDasher = hasOrnamentEffect(leaderActiveOrnaments, 'dasher');
+	if (leaderDasher && (leaderDasher.gilded || groupUserIds.length === 0)) {
+		messages.push(
+			leaderDasher.gilded ? "Gilded Dasher's ornament: -12% trip time" : "Dasher's ornament: -10% trip time"
+		);
+	}
+
+	if (data.duration < MIN_CHRISTMAS_TRIP_DURATION_MS) return;
 	const allUserIds = [user.id, ...groupUserIds];
 	const spiritAwards = await advanceHolidaySpiritForUsers(allUserIds, data.duration);
 

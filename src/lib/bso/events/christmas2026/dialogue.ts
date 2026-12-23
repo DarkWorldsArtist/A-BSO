@@ -108,8 +108,15 @@ export const CHRISTMAS_DIALOGUE = {
 	krampusDefeatedHeader: (bossName: string, count: number, enraged: boolean) =>
 		`**${enraged ? 'Enraged ' : ''}${bossName}** has been driven back by **${count}** minion${count === 1 ? '' : 's'}!`,
 
-	antiSantaDefeatedHeader: (count: number, sabotageCleared: boolean) =>
-		`**Anti-Santa** has been knocked off the hijacked sleigh by **${count}** minion${count === 1 ? '' : 's'}!${sabotageCleared ? " Sleigh Sabotage succeeded: everyone earned an extra Anti-Santa's coal box!" : ''}`,
+	antiSantaDefeatedHeader: (count: number, sabotageTier: 0 | 1 | 2) => {
+		const sabotageNote =
+			sabotageTier >= 2
+				? " Sleigh Sabotage OVERLOADED: everyone earned +2 Anti-Santa's coal boxes, +10 Tree baubles, and +25% chase drop luck!"
+				: sabotageTier === 1
+					? " Sleigh Sabotage succeeded: everyone earned an extra Anti-Santa's coal box!"
+					: '';
+		return `**Anti-Santa** has been knocked off the hijacked sleigh by **${count}** minion${count === 1 ? '' : 's'}!${sabotageNote}`;
+	},
 
 	krampusSubzeroMilestone: (kills: number, bonusType: string) =>
 		`Subzero Krampus has been defeated ${kills} times across the server! Some of the ice melts away giving 1 hour of global **${bonusType}**!`,

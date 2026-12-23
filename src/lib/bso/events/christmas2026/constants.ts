@@ -388,7 +388,7 @@ export const PERSONAL_TREE_MILESTONES: PersonalTreeMilestone[] = [
 	{
 		baubles: 1_000,
 		label: '1,000 Baubles Donated',
-		rewards: () => new Bank().add(BSOItem.FROSTFIRE_CORE, 2).add(BSOItem.CRACKED_SLEIGH_BELL, 2)
+		rewards: () => new Bank().add(BSOItem.FROSTFIRE_CORE, 2).add(BSOItem.CRACKED_SLEIGH_BELL, 1)
 	},
 	{
 		baubles: 2_500,
@@ -658,7 +658,9 @@ export type ChristmasRecycleKey =
 	| 'krampus_bane_ornament'
 	| 'aurora_santa_hat'
 	| 'ember_santa_hat'
-	| 'wrapped_parcel';
+	| 'wrapped_parcel'
+	| 'cracked_sleigh_bell'
+	| 'frostfire_core';
 
 export interface ChristmasRecycleDef {
 	key: ChristmasRecycleKey;
@@ -799,6 +801,24 @@ export const CHRISTMAS_RECYCLE_ITEMS: Record<ChristmasRecycleKey, ChristmasRecyc
 		name: 'Wrapped parcel',
 		baubles: 8,
 		misfitPresents: 0,
+		frostfireCores: 0,
+		keepOneByDefault: false
+	},
+	cracked_sleigh_bell: {
+		key: 'cracked_sleigh_bell',
+		itemId: BSOItem.CRACKED_SLEIGH_BELL,
+		name: 'Cracked sleigh bell',
+		baubles: 5,
+		misfitPresents: 0,
+		frostfireCores: 0,
+		keepOneByDefault: false
+	},
+	frostfire_core: {
+		key: 'frostfire_core',
+		itemId: BSOItem.FROSTFIRE_CORE,
+		name: 'Frostfire core',
+		baubles: 25,
+		misfitPresents: 1,
 		frostfireCores: 0,
 		keepOneByDefault: false
 	}

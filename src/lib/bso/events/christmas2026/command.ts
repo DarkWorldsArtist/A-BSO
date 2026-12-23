@@ -76,7 +76,11 @@ import {
 	rollGiftSmokeyBonus,
 	rollSmokeyWithShinyVariant
 } from '@/lib/bso/events/christmas2026/tables.js';
-import { awardChristmasTrophies, getProjectedTrophyLabel } from '@/lib/bso/events/christmas2026/trophies.js';
+import {
+	awardChristmasTrophies,
+	getCompetitionRank,
+	getProjectedTrophyLabel
+} from '@/lib/bso/events/christmas2026/trophies.js';
 import { launchChristmasPartyRoom } from '@/lib/bso/partyRoom.js';
 
 import { dateFm, EmbedBuilder, type PaginatedPages } from '@oldschoolgg/discord';
@@ -268,7 +272,7 @@ export const christmasCommand = defineCommand({
 		{
 			type: 'Subcommand',
 			name: 'recycle',
-			description: 'Recycle dupe Krampus uniques, ornaments, or extra Wrapped parcels.',
+			description: 'Recycle dupe Krampus uniques, ornaments, parcels, bells, or extra Frostfire cores.',
 			options: [
 				{
 					type: 'String',
@@ -296,7 +300,7 @@ export const christmasCommand = defineCommand({
 							const owned = user.bank.amount(def.itemId);
 							const baseReward =
 								def.misfitPresents > 0
-									? `${def.baubles} baubles, ${def.misfitPresents} presents`
+									? `${def.baubles} baubles, ${def.misfitPresents} ${def.misfitPresents === 1 ? 'present' : 'presents'}`
 									: `${def.baubles} baubles`;
 							const coreNote =
 								(phase >= 2 || hasCoreInBank) && def.frostfireCores > 0
@@ -748,7 +752,7 @@ export const christmasCommand = defineCommand({
 			if (myIdx !== -1) {
 				const me = leaderboard[myIdx];
 				const b = me.breakdown;
-				const rank = myIdx + 1;
+				const rank = getCompetitionRank(leaderboard, myIdx);
 				mySummary = [
 					`**Your Rank:** #${rank} of ${leaderboard.length} (**${b.total} pts**) | Projected Trophy: **${getProjectedTrophyLabel(rank)}**`,
 					`Advent ${b.advent}/${LEADERBOARD_CAPS.advent} | Tree ${b.tree}/${LEADERBOARD_CAPS.tree} | Gifting ${b.gifting}/${LEADERBOARD_CAPS.gifting} | Workshop ${b.workshop}/${LEADERBOARD_CAPS.workshop} | CL/Orn ${b.clAndOrnaments}/${LEADERBOARD_CAPS.clAndOrnaments} | Krampus ${b.krampus} | North Pole ${b.northPole}/${LEADERBOARD_CAPS.northPole}`
@@ -1086,7 +1090,14 @@ export const christmasCommand = defineCommand({
 				return 'Specify a valid quantity of Tree baubles to donate.';
 			}
 
+			await interaction.confirmation(
+				`Are you sure you want to donate **${qty.toLocaleString()}x Tree bauble** to the Community Christmas Tree?`
+			);
+
 			return withChristmasLock(async () => {
+				if (user.bank.amount(BSOItem.TREE_BAUBLE) < qty) {
+					return `You no longer have **${qty.toLocaleString()}x Tree bauble** in your bank.`;
+				}
 				const st = getChristmasState();
 				const uState = getOrCreateUserState(st, user.id);
 				const estToday = getChristmasESTTime(nowDate).dateKey;
@@ -1606,6 +1617,15 @@ export const christmasCommand = defineCommand({
 
 			if (!user.bank.has(totalCost)) {
 				return `You do not have the required materials to craft ${qty}x ${recipe.name}.\nRequired: **${totalCost}**`;
+			}
+
+			if (recipe.smokeyVariant) {
+				await interaction.confirmation(
+					`Are you sure you want to infuse your **Smokey** into **${recipe.name}**? This will consume **${totalCost}** and permanently transform your Smokey.`
+				);
+				if (!user.bank.has(totalCost)) {
+					return `You no longer have the required materials to craft ${qty}x ${recipe.name}.\nRequired: **${totalCost}**`;
+				}
 			}
 
 			let bonusYield = 0;

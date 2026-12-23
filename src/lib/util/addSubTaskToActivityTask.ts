@@ -48,6 +48,7 @@ export default async function addSubTaskToActivityTask(taskToAdd: Omit<ActivityT
 	};
 	await applyChristmasTripSpeedBonus(speedCtx);
 	const duration = Math.floor(speedCtx.duration);
+	taskToAdd.duration = duration;
 	if (duration < 0) {
 		const error = new Error('Task has a negative duration');
 		Logging.logError(error, {

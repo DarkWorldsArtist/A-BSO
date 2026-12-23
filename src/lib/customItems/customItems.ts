@@ -15782,10 +15782,9 @@ setCustomItem(
 	'Aurora feather',
 	'Coal',
 	{
-		tradeable: false,
-		tradeable_on_ge: false,
+		tradeable: true,
+		tradeable_on_ge: true,
 		customItemData: {
-			isSuperUntradeable: true,
 			cantDropFromMysteryBoxes: true
 		}
 	},
@@ -15797,10 +15796,9 @@ setCustomItem(
 	'Ember feather',
 	'Coal',
 	{
-		tradeable: false,
-		tradeable_on_ge: false,
+		tradeable: true,
+		tradeable_on_ge: true,
 		customItemData: {
-			isSuperUntradeable: true,
 			cantDropFromMysteryBoxes: true
 		}
 	},
@@ -15979,10 +15977,9 @@ setCustomItem(
 	'Bottomless coal box',
 	'Coal',
 	{
-		tradeable: false,
-		tradeable_on_ge: false,
+		tradeable: true,
+		tradeable_on_ge: true,
 		customItemData: {
-			isSuperUntradeable: true,
 			cantDropFromMysteryBoxes: true
 		}
 	},

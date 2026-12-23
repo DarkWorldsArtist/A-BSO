@@ -32,6 +32,7 @@ export interface FrozenEchoEntry {
 	enraged: boolean;
 	bossName: string;
 	sabotageCleared: boolean;
+	sabotageTier?: 0 | 1 | 2;
 	capturedAt: number;
 	expiresAt: number;
 	sourceLobbyId: string;
@@ -75,6 +76,8 @@ export interface ChristmasUserState {
 	dailyTreeTickets: Record<string, number>;
 	dailyKrampusTickets: Record<string, number>;
 	dailyKrampusScoredKills: Record<string, number>;
+	dailyKrampusNormalBaseSlots: Record<string, number>;
+	dailyKrampusNormalOvercapSlots: Record<string, number>;
 	lastScoreUpdateAt: number;
 }
 
@@ -179,6 +182,8 @@ export function createDefaultUserState(): ChristmasUserState {
 		dailyTreeTickets: {},
 		dailyKrampusTickets: {},
 		dailyKrampusScoredKills: {},
+		dailyKrampusNormalBaseSlots: {},
+		dailyKrampusNormalOvercapSlots: {},
 		lastScoreUpdateAt: 0
 	};
 }

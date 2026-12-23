@@ -1,5 +1,7 @@
+import { formatDuration } from '@oldschoolgg/toolkit';
+
 import type { InhibitorResult } from '@/discord/preCommand.js';
-import { BadgesEnum, Channel, globalConfig } from '@/lib/constants.js';
+import { BadgesEnum, BOT_TYPE, Channel, globalConfig } from '@/lib/constants.js';
 import { checkInteractiveEvent } from '@/lib/interactiveEvent.js';
 import { minionBuyButton } from '@/lib/sharedComponents.js';
 
@@ -111,6 +113,35 @@ const inhibitors: Inhibitor[] = [
 			if (!hasPerms) {
 				return { content: "You need the 'Ban Members' permission to use commands in disabled channels." };
 			}
+			return false;
+		},
+		silent: true
+	},
+	{
+		name: 'generalChannelSlowmode',
+		run: async ({ user, interaction }) => {
+			if (BOT_TYPE !== 'BSO') return false;
+			if (!interaction.guildId || !interaction.channelId) return false;
+			if (interaction.channelId !== Channel.GeneralChannel) return false;
+
+			if (interaction.guildId === globalConfig.supportServerID && user.isModOrAdmin) {
+				return false;
+			}
+
+			if (interaction.member) {
+				const hasPerms = await globalClient.memberHasPermissions(interaction.member, ['BAN_MEMBERS']);
+				if (hasPerms) {
+					return false;
+				}
+			}
+
+			const ratelimit = await Cache.tryRatelimit(user.id, 'general_channel_slowmode');
+			if (!ratelimit.success) {
+				return {
+					content: `This channel has command slowmode enabled. You can use another command here in ${formatDuration(ratelimit.timeRemainingMs)}.`
+				};
+			}
+
 			return false;
 		},
 		silent: true

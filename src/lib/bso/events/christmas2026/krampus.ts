@@ -53,6 +53,7 @@ import {
 	withChristmasLock
 } from '@/lib/bso/events/christmas2026/state.js';
 import {
+	getSmokeyClAdjustedRate,
 	krampusFeastTable,
 	krampusOrnamentTable,
 	rollSmokeyWithShinyVariant
@@ -76,6 +77,7 @@ export interface KrampusActivityMeta {
 	sabotageByUser: Record<string, { thermite: boolean; nutcracker: boolean; birdseed?: boolean }>;
 	isEcho?: boolean;
 	sabotageCleared?: boolean;
+	sabotageTier?: 0 | 1 | 2;
 }
 
 interface ActiveKrampusLobby {
@@ -299,6 +301,13 @@ async function computeLobbySabotagePoints(userIds: string[]): Promise<number> {
 	return total;
 }
 
+function getSabotageTargets(participantCount: number): { tier1: number; tier2: number } {
+	return {
+		tier1: Math.max(6, Math.ceil(participantCount * 0.8)),
+		tier2: Math.max(12, Math.ceil(participantCount * 1.4))
+	};
+}
+
 function renderSabotageBar(current: number, target: number, width = 12): string {
 	const ratio = target <= 0 ? 1 : Math.min(1, current / target);
 	const filled = Math.round(ratio * width);
@@ -338,9 +347,15 @@ async function buildLobbyMessageContent(lobby: ActiveKrampusLobby, includePing: 
 	const lines = [`${pingPrefix}${intro}`, reqLine];
 
 	if (lobby.bossType === 'antisanta') {
-		const target = Math.max(5, Math.ceil(lobby.joinedUserIds.length * 0.6));
+		const { tier1, tier2 } = getSabotageTargets(lobby.joinedUserIds.length);
 		const pts = await computeLobbySabotagePoints(lobby.joinedUserIds);
-		lines.push(`**Sleigh Sabotage Meter:** ${renderSabotageBar(pts, target)}`);
+		if (pts >= tier2) {
+			lines.push(`**Sleigh Sabotage Meter (OVERLOADED!):** ${renderSabotageBar(pts, tier2)}`);
+		} else if (pts >= tier1) {
+			lines.push(`**Sleigh Sabotage Meter (Tier 1 Cleared → Overload):** ${renderSabotageBar(pts, tier2)}`);
+		} else {
+			lines.push(`**Sleigh Sabotage Meter:** ${renderSabotageBar(pts, tier1)} *(Overload at ${tier2})*`);
+		}
 	}
 
 	lines.push(
@@ -421,10 +436,8 @@ export async function spawnKrampusLobby({
 		const tierInfo = KRAMPUS_TIERS[phase];
 
 		let enragedChance = tierInfo.enragedChance;
-		if (phase >= 3) {
-			if (state.treeUnlockedTiers.includes(4)) enragedChance += 10;
-			if (isModifierActive(state, 'sat')) enragedChance += 25;
-		}
+		if (state.treeUnlockedTiers.includes(4)) enragedChance += 10;
+		if (phase >= 3 && isModifierActive(state, 'sat')) enragedChance += 25;
 		if (summoner) {
 			const activeOrns = getActiveOrnamentsForUser(summoner, state);
 			const kb = hasOrnamentEffect(activeOrns, 'krampus_bane');
@@ -637,8 +650,25 @@ export async function handleKrampusButton(
 		} else {
 			void updateLobbyMessage(lobby);
 		}
+		const consumeLines: string[] = [`- **Festive Feast food (${bonuses.healingRequired} HP):** ${food}`];
+		if (lobby.phase >= 2 || lobby.bossType === 'antisanta') {
+			const isAnti = lobby.bossType === 'antisanta';
+			if (user.bank.amount(BSOItem.THERMITE_SNOWBALL) >= 1) {
+				consumeLines.push(
+					`- **1x Thermite snowball:** +1 bonus loot roll${isAnti ? ' & +1 Sleigh Sabotage' : ''}`
+				);
+			}
+			if (user.bank.amount(BSOItem.OVERCLOCKED_NUTCRACKER) >= 1) {
+				consumeLines.push(
+					`- **1x Overclocked nutcracker:** ${isAnti ? '+1 bonus loot roll, bonus baubles & +1 Sleigh Sabotage' : '+1 bonus loot roll & bonus baubles'}`
+				);
+			}
+			if (user.bank.amount(BSOItem.FESTIVE_BIRDSEED) >= 1) {
+				consumeLines.push('- **1x Festive birdseed:** +25% chase drop luck');
+			}
+		}
 		return {
-			content: `You joined the mass against **${lobby.bossName}**. Your minion is reserved until the mass starts or you leave.`,
+			content: `You joined the mass against **${lobby.bossName}**. Your minion is reserved until the mass starts or you leave.\n\n**Will be consumed from your bank when the mass starts:**\n${consumeLines.join('\n')}`,
 			ephemeral: true
 		};
 	}
@@ -787,8 +817,16 @@ export async function launchKrampusLobby(lobbyId: string): Promise<void> {
 			return;
 		}
 
-		const sabotageTarget = Math.max(5, Math.ceil(validUserIds.length * 0.6));
-		const sabotageCleared = lobby.bossType === 'antisanta' && totalSabotagePoints >= sabotageTarget;
+		const { tier1: sabotageTier1Target, tier2: sabotageTier2Target } = getSabotageTargets(validUserIds.length);
+		const sabotageTier: 0 | 1 | 2 =
+			lobby.bossType !== 'antisanta'
+				? 0
+				: totalSabotagePoints >= sabotageTier2Target
+					? 2
+					: totalSabotagePoints >= sabotageTier1Target
+						? 1
+						: 0;
+		const sabotageCleared = sabotageTier >= 1;
 		const hasEchoOverlap = validUserIds.some(uid => lobby.echoCapturedUserIds.includes(uid));
 
 		if (sabotageCleared || hasEchoOverlap) {
@@ -807,6 +845,7 @@ export async function launchKrampusLobby(lobbyId: string): Promise<void> {
 						for (const echo of u.frozenEchoes) {
 							if (echo.sourceLobbyId === lobby.lobbyId) {
 								echo.sabotageCleared = true;
+								echo.sabotageTier = sabotageTier;
 							}
 						}
 					}
@@ -834,7 +873,8 @@ export async function launchKrampusLobby(lobbyId: string): Promise<void> {
 					enraged: lobby.enraged,
 					bossName: lobby.bossName,
 					sabotageByUser,
-					sabotageCleared
+					sabotageCleared,
+					sabotageTier
 				}
 			};
 			await addSubTaskToActivityTask(taskData);
@@ -1005,7 +1045,8 @@ export async function launchFrozenEchoFight(
 					}
 				},
 				isEcho: true,
-				sabotageCleared: echo.sabotageCleared
+				sabotageCleared: echo.sabotageCleared,
+				sabotageTier: echo.sabotageTier ?? (echo.sabotageCleared ? 1 : 0)
 			}
 		};
 		await addSubTaskToActivityTask(taskData);
@@ -1101,21 +1142,24 @@ export async function handleKrampusBossFinish(data: NewBossOptions): Promise<voi
 			const loot = new Bank();
 			let hitAnyChase = false;
 
+			const sabotageTier: 0 | 1 | 2 = meta.sabotageTier ?? (meta.sabotageCleared ? 1 : 0);
 			const starlightMult = gear.hasChimeOfNorthStar
 				? 1 + (Math.min(CHIME_MAX_STARLIGHT_STACKS, uState.starlightPityStacks) * CHIME_STACK_BONUS_PCT) / 100
 				: 1;
 			const birdseedMult = sabotage.birdseed ? 1.25 : 1;
-			const chaseFactor = (1 + gear.uniqueLuckBonusPct / 100) * starlightMult * birdseedMult;
+			const sabotageChaseMult = bossType === 'antisanta' && sabotageTier >= 2 ? 1.25 : 1;
+			const chaseFactor = (1 + gear.uniqueLuckBonusPct / 100) * starlightMult * birdseedMult * sabotageChaseMult;
 
 			if (bossType === 'antisanta') {
 				loot.add(BSOItem.FROSTFIRE_CORE, 1);
-				const baseBoxes = randInt(1, 2) + (meta.sabotageCleared ? 1 : 0) + (gear.hasChimeOfNorthStar ? 1 : 0);
+				const baseBoxes = randInt(1, 2) + sabotageTier + (gear.hasChimeOfNorthStar ? 1 : 0);
 				loot.add(BSOItem.ANTI_SANTAS_COAL_BOX, baseBoxes);
 				if (gear.hasFullSleigher && percentChance(20)) {
 					loot.add(BSOItem.MISFIT_PRESENT, 1);
 				}
 
-				const baseBaubles = randInt(6, 10) + gear.extraBaubles + (sabotage.nutcracker ? 3 : 0);
+				const baseBaubles =
+					randInt(6, 10) + gear.extraBaubles + (sabotage.nutcracker ? 3 : 0) + (sabotageTier >= 2 ? 10 : 0);
 				loot.add(BSOItem.TREE_BAUBLE, baseBaubles);
 
 				const feastRolls = randInt(1, 3) + (gear.hasChristmasScythe ? 1 : 0);
@@ -1148,7 +1192,8 @@ export async function handleKrampusBossFinish(data: NewBossOptions): Promise<voi
 				const coalBoxDenom = Math.max(25, Math.round(175 / chaseFactor));
 				const emberFeatherDenom = Math.max(35, Math.round(250 / chaseFactor));
 				const caduceusDenom = Math.max(35, Math.round(250 / chaseFactor));
-				const smokeyDenom = Math.max(80, Math.round(500 / chaseFactor));
+				const baseSmokeyDenom = Math.max(80, Math.round(500 / chaseFactor));
+				const smokeyDenom = getSmokeyClAdjustedRate(user, baseSmokeyDenom);
 
 				if (roll(emberHatDenom)) {
 					loot.add(BSOItem.EMBER_SANTA_HAT, 1);
@@ -1234,6 +1279,9 @@ export async function handleKrampusBossFinish(data: NewBossOptions): Promise<voi
 							if (coresToday < DAILY_KRAMPUS_CORE_CAP) {
 								loot.add(BSOItem.FROSTFIRE_CORE, 1);
 								uState.dailyKrampusCores[estToday] = coresToday + 1;
+							} else {
+								loot.add(BSOItem.TREE_BAUBLE, 25);
+								loot.add(BSOItem.MISFIT_PRESENT, 1);
 							}
 						}
 					}
@@ -1253,7 +1301,11 @@ export async function handleKrampusBossFinish(data: NewBossOptions): Promise<voi
 
 				const caduceusDenom = Math.max(25, Math.round(tierInfo.caduceusRate / chaseFactor));
 				const auroraDenom = Math.max(15, Math.round(tierInfo.auroraHatRate / chaseFactor));
-				const smokeyDenom = Math.max(100, Math.round(tierInfo.smokeyRate / chaseFactor));
+				const baseSmokeyDenom = Math.max(
+					50,
+					Math.round(tierInfo.smokeyRate / (chaseFactor * (meta.enraged ? 2 : 1)))
+				);
+				const smokeyDenom = getSmokeyClAdjustedRate(user, baseSmokeyDenom);
 
 				if (roll(caduceusDenom)) {
 					loot.add(BSOItem.CADUCEUS, 1);
@@ -1302,12 +1354,36 @@ export async function handleKrampusBossFinish(data: NewBossOptions): Promise<voi
 						uState.krampusBasePointsEarned += meta.enraged
 							? LEADERBOARD_POINTS.krampusEnragedBaseKill
 							: LEADERBOARD_POINTS.krampusBaseKill;
+						if (!meta.enraged) {
+							uState.dailyKrampusNormalBaseSlots[estToday] =
+								(uState.dailyKrampusNormalBaseSlots[estToday] ?? 0) + 1;
+						}
 					} else {
 						uState.krampusOvercapPointsEarned += meta.enraged
 							? LEADERBOARD_POINTS.krampusEnragedOvercapKill
 							: LEADERBOARD_POINTS.krampusOvercapKill;
+						if (!meta.enraged) {
+							uState.dailyKrampusNormalOvercapSlots[estToday] =
+								(uState.dailyKrampusNormalOvercapSlots[estToday] ?? 0) + 1;
+						}
 					}
 					uState.lastScoreUpdateAt = now;
+				} else if (meta.enraged) {
+					const normalBaseToday = uState.dailyKrampusNormalBaseSlots[estToday] ?? 0;
+					const normalOvercapToday = uState.dailyKrampusNormalOvercapSlots[estToday] ?? 0;
+					if (normalBaseToday > 0) {
+						uState.dailyKrampusNormalBaseSlots[estToday] = normalBaseToday - 1;
+						uState.krampusScoredEnragedKills += 1;
+						uState.krampusBasePointsEarned +=
+							LEADERBOARD_POINTS.krampusEnragedBaseKill - LEADERBOARD_POINTS.krampusBaseKill;
+						uState.lastScoreUpdateAt = now;
+					} else if (normalOvercapToday > 0) {
+						uState.dailyKrampusNormalOvercapSlots[estToday] = normalOvercapToday - 1;
+						uState.krampusScoredEnragedKills += 1;
+						uState.krampusOvercapPointsEarned +=
+							LEADERBOARD_POINTS.krampusEnragedOvercapKill - LEADERBOARD_POINTS.krampusOvercapKill;
+						uState.lastScoreUpdateAt = now;
+					}
 				}
 			}
 
@@ -1368,9 +1444,10 @@ export async function handleKrampusBossFinish(data: NewBossOptions): Promise<voi
 	});
 
 	const echoPrefix = meta.isEcho ? '[Frozen Echo] ' : '';
+	const resolvedSabotageTier: 0 | 1 | 2 = meta.sabotageTier ?? (meta.sabotageCleared ? 1 : 0);
 	const header =
 		bossType === 'antisanta'
-			? `${echoPrefix}${CHRISTMAS_DIALOGUE.antiSantaDefeatedHeader(data.users.length, Boolean(meta.sabotageCleared))}`
+			? `${echoPrefix}${CHRISTMAS_DIALOGUE.antiSantaDefeatedHeader(data.users.length, resolvedSabotageTier)}`
 			: `${echoPrefix}${CHRISTMAS_DIALOGUE.krampusDefeatedHeader(meta.bossName, data.users.length, meta.enraged)}`;
 	const allLines: string[] = [header, ...summaryLines];
 	if (uniqueHighlights.length > 0) {

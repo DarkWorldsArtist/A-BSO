@@ -1,5 +1,4 @@
 import { BSOItem } from '@/lib/bso/BSOItem.js';
-import { clAdjustedDroprate } from '@/lib/bso/bsoUtil.js';
 import { FESTIVE_EATABLES, ORNAMENT_LIST, SLEIGHER_ARMOUR_IDS } from '@/lib/bso/events/christmas2026/constants.js';
 import { CHRISTMAS_DIALOGUE } from '@/lib/bso/events/christmas2026/dialogue.js';
 import { recordSmokeyVariantDrop } from '@/lib/bso/events/christmas2026/state.js';
@@ -107,10 +106,9 @@ export const krampusFeastTable = new LootTable()
 	.add(FESTIVE_EATABLES[4].id, 1, 15);
 
 export const MisfitPresentTable = new LootTable()
-	.tertiary(7500, 'Smokey')
 	.tertiary(7500, 'Seer')
 	.tertiary(125, discontinuedChristmasRaresTable)
-	.tertiary(75, BSOItem.CRACKED_SLEIGH_BELL)
+	.tertiary(300, BSOItem.CRACKED_SLEIGH_BELL)
 	.tertiary(50, 'Christmas box')
 	.tertiary(50, 'Festive present')
 	.add(BSOItem.TREE_BAUBLE, [2, 5], 12)
@@ -122,9 +120,8 @@ export const MisfitPresentTable = new LootTable()
 	.add(discontinuedChristmasUniquesTable, 1, 4);
 
 export const FestiveWorkshopCrateTable = new LootTable()
-	.tertiary(1750, 'Smokey')
 	.tertiary(60, discontinuedChristmasRaresTable)
-	.tertiary(35, BSOItem.CRACKED_SLEIGH_BELL)
+	.tertiary(150, BSOItem.CRACKED_SLEIGH_BELL)
 	.add(BSOItem.MISFIT_PRESENT, [1, 3], 10)
 	.add('Tradeable mystery box', [2, 4], 8)
 	.add('Untradeable mystery box', [2, 4], 8)
@@ -137,11 +134,10 @@ export const FestiveWorkshopCrateTable = new LootTable()
 	.add(discontinuedChristmasUniquesTable, 1, 4);
 
 export const AntiSantaCoalBoxTable = new LootTable()
-	.tertiary(1200, 'Smokey')
 	.tertiary(400, BSOItem.EMBER_FEATHER)
 	.tertiary(12, BSOItem.FROSTFIRE_CORE)
 	.tertiary(45, 'Christmas dye')
-	.tertiary(30, BSOItem.CRACKED_SLEIGH_BELL)
+	.tertiary(140, BSOItem.CRACKED_SLEIGH_BELL)
 	.add(BSOItem.MISFIT_PRESENT, [1, 3], 12)
 	.add('Coal', [150, 400], 10)
 	.add('Tradeable mystery box', [2, 4], 8)
@@ -154,9 +150,8 @@ export const AntiSantaCoalBoxTable = new LootTable()
 	.add(BSOItem.TREE_BAUBLE, [8, 16], 8);
 
 export const StuffedChristmasStockingTable = new LootTable()
-	.tertiary(1500, 'Smokey')
 	.tertiary(18, BSOItem.FROSTFIRE_CORE)
-	.tertiary(20, BSOItem.CRACKED_SLEIGH_BELL)
+	.tertiary(100, BSOItem.CRACKED_SLEIGH_BELL)
 	.tertiary(75, 'Christmas dye')
 	.tertiary(120, 'Holiday Mystery Box')
 	.add('Coal', [25, 100], 24)
@@ -168,6 +163,20 @@ export const StuffedChristmasStockingTable = new LootTable()
 	.add('Untradeable mystery box', [1, 3], 7)
 	.add('Pet Mystery Box', 1, 2);
 
+export const SMOKEY_CL_MULTIPLIER = 2;
+
+export function getSmokeyClCount(user: MUser): number {
+	return (
+		user.cl.amount(itemID('Smokey')) + user.cl.amount(BSOItem.AURORA_SMOKEY) + user.cl.amount(BSOItem.EMBER_SMOKEY)
+	);
+}
+
+export function getSmokeyClAdjustedRate(user: MUser, baseRate: number, extraClCount = 0): number {
+	const count = getSmokeyClCount(user) + extraClCount;
+	if (count <= 0) return Math.max(1, Math.floor(baseRate));
+	return Math.max(1, Math.floor(baseRate * Math.pow(SMOKEY_CL_MULTIPLIER, count)));
+}
+
 export interface SmokeyRollResult {
 	itemId: number;
 	itemName: string;
@@ -175,7 +184,7 @@ export interface SmokeyRollResult {
 }
 
 export function rollSmokeyWithShinyVariant(user: MUser, preferVariant: 'aurora' | 'ember'): SmokeyRollResult {
-	const shinyDenom = user.cl.has(itemID('Smokey')) ? 4 : 10;
+	const shinyDenom = getSmokeyClCount(user) > 0 ? 4 : 10;
 	if (roll(shinyDenom)) {
 		if (preferVariant === 'aurora') {
 			return {
@@ -197,26 +206,30 @@ export function rollSmokeyWithShinyVariant(user: MUser, preferVariant: 'aurora' 
 	};
 }
 
-async function resolveOpenableSmokeyVariants({
+async function rollOpenableSmokeyWithClScaling({
 	bank,
 	user,
+	rolls,
+	baseRate,
 	preferVariant,
 	simulated = false
 }: {
 	bank: Bank;
 	user: MUser;
+	rolls: number;
+	baseRate: number;
 	preferVariant: 'aurora' | 'ember';
 	simulated?: boolean;
 }): Promise<'aurora' | 'ember' | null> {
-	const smokeyId = itemID('Smokey');
-	const count = bank.amount(smokeyId);
-	if (count <= 0) return null;
-
 	let rolledVariant: 'aurora' | 'ember' | null = null;
-	bank.remove(smokeyId, count);
-	for (let i = 0; i < count; i++) {
+	let droppedInBatch = 0;
+
+	for (let i = 0; i < rolls; i++) {
+		const effectiveRate = getSmokeyClAdjustedRate(user, baseRate, droppedInBatch);
+		if (!roll(effectiveRate)) continue;
 		const res = rollSmokeyWithShinyVariant(user, preferVariant);
 		bank.add(res.itemId, 1);
+		droppedInBatch += 1;
 		if (res.variant) {
 			rolledVariant = res.variant;
 			if (!simulated) {
@@ -240,7 +253,14 @@ export const christmas2026Openables: UnifiedOpenable[] = [
 		aliases: ['misfit present', 'misfit box', 'misfit'],
 		output: async ({ quantity, user, simulated }) => {
 			const bank = MisfitPresentTable.roll(quantity * 2);
-			const variant = await resolveOpenableSmokeyVariants({ bank, user, preferVariant: 'aurora', simulated });
+			const variant = await rollOpenableSmokeyWithClScaling({
+				bank,
+				user,
+				rolls: quantity * 2,
+				baseRate: 7500,
+				preferVariant: 'aurora',
+				simulated
+			});
 			const message =
 				variant === 'aurora'
 					? CHRISTMAS_DIALOGUE.chaseDrops.auroraSmokeyOpenableMessage
@@ -249,7 +269,7 @@ export const christmas2026Openables: UnifiedOpenable[] = [
 						: undefined;
 			return { bank, message };
 		},
-		allItems: [...MisfitPresentTable.allItems, BSOItem.AURORA_SMOKEY]
+		allItems: [...MisfitPresentTable.allItems, itemID('Smokey'), BSOItem.AURORA_SMOKEY]
 	},
 	{
 		name: 'Festive workshop crate',
@@ -258,7 +278,14 @@ export const christmas2026Openables: UnifiedOpenable[] = [
 		aliases: ['festive workshop crate', 'workshop crate'],
 		output: async ({ quantity, user, simulated }) => {
 			const bank = FestiveWorkshopCrateTable.roll(quantity);
-			const variant = await resolveOpenableSmokeyVariants({ bank, user, preferVariant: 'aurora', simulated });
+			const variant = await rollOpenableSmokeyWithClScaling({
+				bank,
+				user,
+				rolls: quantity,
+				baseRate: 1750,
+				preferVariant: 'aurora',
+				simulated
+			});
 			const message =
 				variant === 'aurora'
 					? CHRISTMAS_DIALOGUE.chaseDrops.auroraSmokeyOpenableMessage
@@ -267,7 +294,7 @@ export const christmas2026Openables: UnifiedOpenable[] = [
 						: undefined;
 			return { bank, message };
 		},
-		allItems: [...FestiveWorkshopCrateTable.allItems, BSOItem.AURORA_SMOKEY]
+		allItems: [...FestiveWorkshopCrateTable.allItems, itemID('Smokey'), BSOItem.AURORA_SMOKEY]
 	},
 	{
 		name: "Anti-Santa's coal box",
@@ -276,7 +303,14 @@ export const christmas2026Openables: UnifiedOpenable[] = [
 		aliases: ['antisantas coal box', 'anti-santas coal box', 'coal box', 'anti santa coal box'],
 		output: async ({ quantity, user, simulated }) => {
 			const bank = AntiSantaCoalBoxTable.roll(quantity);
-			const variant = await resolveOpenableSmokeyVariants({ bank, user, preferVariant: 'ember', simulated });
+			const variant = await rollOpenableSmokeyWithClScaling({
+				bank,
+				user,
+				rolls: quantity,
+				baseRate: 1200,
+				preferVariant: 'ember',
+				simulated
+			});
 			const message =
 				variant === 'aurora'
 					? CHRISTMAS_DIALOGUE.chaseDrops.auroraSmokeyOpenableMessage
@@ -285,7 +319,7 @@ export const christmas2026Openables: UnifiedOpenable[] = [
 						: undefined;
 			return { bank, message };
 		},
-		allItems: [...AntiSantaCoalBoxTable.allItems, BSOItem.EMBER_SMOKEY]
+		allItems: [...AntiSantaCoalBoxTable.allItems, itemID('Smokey'), BSOItem.EMBER_SMOKEY]
 	},
 	{
 		name: 'Stuffed christmas stocking',
@@ -294,7 +328,14 @@ export const christmas2026Openables: UnifiedOpenable[] = [
 		aliases: ['stuffed christmas stocking', 'stuffed stocking', 'xmas stocking'],
 		output: async ({ quantity, user, simulated }) => {
 			const bank = StuffedChristmasStockingTable.roll(quantity);
-			const variant = await resolveOpenableSmokeyVariants({ bank, user, preferVariant: 'ember', simulated });
+			const variant = await rollOpenableSmokeyWithClScaling({
+				bank,
+				user,
+				rolls: quantity,
+				baseRate: 1500,
+				preferVariant: 'ember',
+				simulated
+			});
 			let message: string | undefined;
 			if (variant === 'aurora') {
 				message = CHRISTMAS_DIALOGUE.chaseDrops.auroraSmokeyOpenableMessage;
@@ -305,7 +346,7 @@ export const christmas2026Openables: UnifiedOpenable[] = [
 			}
 			return { bank, message };
 		},
-		allItems: [...StuffedChristmasStockingTable.allItems, BSOItem.EMBER_SMOKEY]
+		allItems: [...StuffedChristmasStockingTable.allItems, itemID('Smokey'), BSOItem.EMBER_SMOKEY]
 	}
 ];
 
@@ -359,11 +400,11 @@ const giftJackpotHatsTable = new LootTable()
 	.add('Partyhat & specs', 1, 1);
 
 const giftGuaranteedFestiveSlot = new LootTable()
+	.tertiary(200, BSOItem.CRACKED_SLEIGH_BELL)
 	.add(BSOItem.MISFIT_PRESENT, [1, 3], 55)
-	.add(BSOItem.TREE_BAUBLE, [5, 12], 22)
+	.add(BSOItem.TREE_BAUBLE, [5, 12], 24)
 	.add(BSOItem.FESTIVE_WORKSHOP_CRATE, 1, 14)
 	.add(962, 1, 6)
-	.add(BSOItem.CRACKED_SLEIGH_BELL, 1, 2)
 	.add(giftJackpotHatsTable, 1, 1);
 
 const giftCommonCalendarPool = new LootTable()
@@ -435,12 +476,12 @@ export const scroogeBonusPvMLootTable = new LootTable()
 	.add('Reward casket (elite)', 1, 1);
 
 export const gildedScroogeBonusPvMLootTable = new LootTable()
+	.tertiary(80, BSOItem.CRACKED_SLEIGH_BELL)
 	.add(BSOItem.TREE_BAUBLE, [4, 8], 7)
 	.add(BSOItem.MISFIT_PRESENT, [1, 2], 5)
 	.add(BSOItem.FESTIVE_WORKSHOP_CRATE, 1, 3)
 	.add('Reward casket (elite)', 1, 3)
-	.add('Reward casket (master)', 1, 2)
-	.add(BSOItem.CRACKED_SLEIGH_BELL, 1, 1);
+	.add('Reward casket (master)', 1, 2);
 
 export const smokeyBonusBoxTable = new LootTable()
 	.add(BSOItem.MISFIT_PRESENT, 1, 6)
@@ -452,7 +493,7 @@ const christmasPartyRoomCommonPool = new LootTable()
 	.add(BSOItem.MISFIT_PRESENT, [2, 4], 10)
 	.add(BSOItem.FESTIVE_WORKSHOP_CRATE, [1, 2], 7)
 	.add(BSOItem.FROSTFIRE_CORE, 1, 5)
-	.add(BSOItem.CRACKED_SLEIGH_BELL, 1, 4)
+	.add(BSOItem.CRACKED_SLEIGH_BELL, 1, 1)
 	.add('Tradeable mystery box', [3, 6], 7)
 	.add('Untradeable mystery box', [3, 6], 7)
 	.add('Equippable mystery box', [1, 3], 5)
@@ -488,7 +529,7 @@ export function isSleigherPiece(itemId: number): boolean {
 }
 
 export function rollGiftSmokeyBonus(user: MUser, rate: number): SmokeyRollResult | null {
-	const adjRate = clAdjustedDroprate(user, 'Smokey', rate, 1.5);
+	const adjRate = getSmokeyClAdjustedRate(user, rate);
 	if (!roll(adjRate)) return null;
 	return rollSmokeyWithShinyVariant(user, 'ember');
 }

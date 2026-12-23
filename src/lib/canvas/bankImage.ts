@@ -280,6 +280,7 @@ class BankImageTask {
 			[itemID('Seer'), this.whiteEffect!],
 			[itemID('Octo'), this.octoBubblesEffect!],
 			[BSOItem.AURORA_SMOKEY, this.auroraEffect!],
+			[BSOItem.AURORA_SANTA_HAT, this.auroraEffect!],
 			[BSOItem.OVERCHARGED_SLEIGHER_HELM, this.auroraEffect!],
 			[BSOItem.OVERCHARGED_SLEIGHER_BREASTPLATE, this.auroraEffect!],
 			[BSOItem.OVERCHARGED_SLEIGHER_PLATELEGS, this.auroraEffect!],
