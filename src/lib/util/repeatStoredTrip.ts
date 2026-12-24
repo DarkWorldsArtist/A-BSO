@@ -107,7 +107,10 @@ import { giantsFoundryAlloys } from '@/mahoji/lib/abstracted_commands/giantsFoun
 import puroOptions from '@/mahoji/lib/abstracted_commands/puroPuroCommand.js';
 
 export const taskCanBeRepeated = (activity: Activity) => {
-	if (activity.group_activity) return false;
+	const activityUsers = (activity.data as { users?: unknown } | null)?.users;
+	if (activity.all_user_ids.length > 1 || (Array.isArray(activityUsers) && activityUsers.length > 1)) {
+		return false;
+	}
 	if (activity.type === activity_type_enum.Farming && !(activity.data as any)?.autoFarmed) {
 		return false;
 	}
@@ -1173,7 +1176,7 @@ export async function repeatTrip(
 	if (!isQueued) {
 		const clickTs = interaction.createdTimestamp;
 		const msgTs =
-			interaction.messageId && isValidDiscordSnowflake(interaction.messageId)
+			interaction.kind === 'Button' && isValidDiscordSnowflake(interaction.messageId)
 				? idToUnixTs(interaction.messageId)
 				: 0;
 		const finishTs = activity.finish_date.getTime();

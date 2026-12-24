@@ -1,5 +1,5 @@
 import { handleAdventButton } from '@/lib/bso/events/christmas2026/advent.js';
-import { handleKrampusButton } from '@/lib/bso/events/christmas2026/krampus.js';
+import { handleKrampusButton, isUserInActiveChristmasLobby } from '@/lib/bso/events/christmas2026/krampus.js';
 import { ItemContracts } from '@/lib/bso/itemContracts.js';
 import { handlePartyRoomButton } from '@/lib/bso/partyRoom.js';
 import { repeatTameTrip } from '@/lib/bso/tames/tameTasks.js';
@@ -129,6 +129,13 @@ async function giveawayButtonHandler(user: MUser, customID: string, interaction:
 async function repeatTripHandler(user: MUser, id: string, interaction: OSInteraction): CommandResponse {
 	if (await user.minionIsBusy()) {
 		return { content: 'Your minion is busy.', ephemeral: true };
+	}
+	if (isUserInActiveChristmasLobby(user.id)) {
+		return {
+			content:
+				'You are currently waiting in an active Christmas boss lobby. Leave the lobby before starting another trip.',
+			ephemeral: true
+		};
 	}
 	const trips = await fetchRepeatTrips(user);
 	if (trips.length === 0) {

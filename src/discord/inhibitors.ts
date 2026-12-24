@@ -1,3 +1,5 @@
+import { isUserInActiveChristmasLobby } from '@/lib/bso/events/christmas2026/krampus.js';
+
 import { formatDuration } from '@oldschoolgg/toolkit';
 
 import type { InhibitorResult } from '@/discord/preCommand.js';
@@ -64,6 +66,13 @@ const inhibitors: Inhibitor[] = [
 
 			if (await user.minionIsBusy()) {
 				return { content: 'Your minion must not be busy to use this command.' };
+			}
+
+			if (isUserInActiveChristmasLobby(user.id)) {
+				return {
+					content:
+						'You are currently waiting in an active Christmas boss lobby. Leave the lobby before starting another trip.'
+				};
 			}
 
 			const eventPrompt = await checkInteractiveEvent(user, interaction);

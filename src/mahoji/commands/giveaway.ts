@@ -160,17 +160,19 @@ export const giveawayCommand = defineCommand({
 
 			const giveawayID = rng.randInt(1, 500_000_000);
 
-			const message = await globalClient.sendMessage(channelId, {
-				content: generateGiveawayContent(user.id, duration.fromNow, []),
-				files: [
-					await makeBankImage({
-						bank,
-						title: `${apiUser?.username ?? user.username}'s Giveaway`
-					})
-				],
-				components: makeGiveawayButtons(giveawayID),
-				allowedMentions: { users: [user.id] }
-			});
+			const message = await globalClient
+				.sendMessage(channelId, {
+					content: generateGiveawayContent(user.id, duration.fromNow, []),
+					files: [
+						await makeBankImage({
+							bank,
+							title: `${apiUser?.username ?? user.username}'s Giveaway`
+						})
+					],
+					components: makeGiveawayButtons(giveawayID),
+					allowedMentions: { users: [user.id] }
+				})
+				.catch(() => null);
 			if (!message) {
 				return `There was an error sending the giveaway message. Please ensure I have permission to send messages and attach files in <#${channelId}>.`;
 			}
