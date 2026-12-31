@@ -1,6 +1,7 @@
 import { OSB_VIRTUS_IDS } from '@/lib/bso/bsoConstants.js';
 import {
 	allChristmasEvent2026Items,
+	allNye2026Items,
 	birthdayCL,
 	christmasCL,
 	easterCL,
@@ -1767,6 +1768,11 @@ export const allCollectionLogs: ICollection = {
 			'Christmas 2026': {
 				alias: ['christmas 2026', 'xmas 2026', 'xmas2026', 'christmas2026', 'krampus'],
 				items: allChristmasEvent2026Items,
+				counts: false
+			},
+			'New Years Eve': {
+				alias: ['nye', 'new years', 'new year', 'new years eve', 'nye 2026', 'nye2026', 'new years 2026'],
+				items: allNye2026Items,
 				counts: false
 			},
 			Easter: {

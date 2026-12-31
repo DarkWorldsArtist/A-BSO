@@ -16121,6 +16121,150 @@ setCustomItem(
 	500_000
 );
 
+setCustomItem(
+	BSOItem.NEW_YEARS_CRACKER,
+	"New Year's cracker",
+	'Coal',
+	{
+		tradeable: true,
+		tradeable_on_ge: true,
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	500_000
+);
+
+setCustomItem(
+	BSOItem.WEE_PARTYHAT,
+	'Wee partyhat',
+	'White partyhat',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	100_000
+);
+
+setCustomItem(
+	BSOItem.SMALL_PARTYHAT,
+	'Small partyhat',
+	'White partyhat',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	250_000
+);
+
+setCustomItem(
+	BSOItem.MEDIUM_PARTYHAT,
+	'Medium partyhat',
+	'White partyhat',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	500_000
+);
+
+setCustomItem(
+	BSOItem.COMICALLY_LARGE_PARTYHAT,
+	'Comically large partyhat',
+	'White partyhat',
+	{
+		tradeable: false,
+		tradeable_on_ge: false,
+		customItemData: {
+			isSuperUntradeable: true,
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	1_000_000
+);
+
+setCustomItem(
+	BSOItem.WIZARD_PARTYHAT,
+	'Wizard partyhat',
+	'White partyhat',
+	{
+		tradeable: true,
+		tradeable_on_ge: true,
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	5_000_000
+);
+
+setCustomItem(
+	BSOItem.WEBBED_PARTYHAT,
+	'Webbed partyhat',
+	'White partyhat',
+	{
+		tradeable: true,
+		tradeable_on_ge: true,
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	5_000_000
+);
+
+setCustomItem(
+	BSOItem.GINGERBREAD_HOUSE_PARTYHAT,
+	'Gingerbread house partyhat',
+	'White partyhat',
+	{
+		tradeable: true,
+		tradeable_on_ge: true,
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	5_000_000
+);
+
+setCustomItem(
+	BSOItem.MONKEY_PARTYHAT,
+	'Monkey partyhat',
+	'White partyhat',
+	{
+		tradeable: true,
+		tradeable_on_ge: true,
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	5_000_000
+);
+
+setCustomItem(
+	BSOItem.TARTAN_PARTYHAT,
+	'Tartan partyhat',
+	'White partyhat',
+	{
+		tradeable: true,
+		tradeable_on_ge: true,
+		customItemData: {
+			cantDropFromMysteryBoxes: true
+		}
+	},
+	5_000_000
+);
+
 export const discontinuedItems = resolveItems([
 	'Golden partyhat',
 	'Black swan',
