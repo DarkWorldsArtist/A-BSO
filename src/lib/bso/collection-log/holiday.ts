@@ -81,6 +81,19 @@ export const allChristmasEvent2026Items = [
 	BSOItem.STAR_OF_THE_TREE
 ];
 
+export const allNye2026Items = [
+	BSOItem.NEW_YEARS_CRACKER,
+	BSOItem.WEE_PARTYHAT,
+	BSOItem.SMALL_PARTYHAT,
+	BSOItem.MEDIUM_PARTYHAT,
+	BSOItem.COMICALLY_LARGE_PARTYHAT,
+	BSOItem.WIZARD_PARTYHAT,
+	BSOItem.WEBBED_PARTYHAT,
+	BSOItem.GINGERBREAD_HOUSE_PARTYHAT,
+	BSOItem.MONKEY_PARTYHAT,
+	BSOItem.TARTAN_PARTYHAT
+];
+
 export const halloweenCL = uniqueArr(
 	resolveItems([
 		'Cob',
